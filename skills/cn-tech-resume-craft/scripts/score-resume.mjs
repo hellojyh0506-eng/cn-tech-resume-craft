@@ -307,6 +307,10 @@ export function auditResumeHtml(html, opts = {}) {
     addHr('placeholder-photo-slot', 'info', 'Unreplaced ID photo placeholder detected; upload an ID photo or toggle photo off before final delivery.');
   }
 
+  if (mode === 'boss-cn' && /意向城市\s*[：:]/.test(text)) {
+    addHr('hardcoded-target-city', 'info', 'Found hardcoded 意向城市; omit if applying across multiple cities so HR does not question relocation stability.');
+  }
+
   const metricThreshold = mode === 'bigtech-us' ? 5 : 3;
   const metricHits = text.match(/\d+(?:\.\d+)?\s*(?:mm|μm|um|px|%|s|ms|fps|pcs\/min|万|次|件)/gi) || [];
   if (metricHits.length < metricThreshold) {

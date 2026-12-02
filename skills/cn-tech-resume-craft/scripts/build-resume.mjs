@@ -4,8 +4,14 @@
  * build-resume.mjs — Zero-dependency dual-mode Chinese engineering resume builder.
  *
  * Modes:
- *   boss-cn (default)  — 2–3 page Boss Zhipin / industrial engineering high-density B&W style
+ *   boss-cn (default)  — 2–3 page Boss Zhipin / industrial engineering high-density style
  *   bigtech-us         — 1 page Silicon Valley / Big-Tech minimalist text-only style (Jake's Resume inspired)
+ *
+ * Styles (--style):
+ *   canva-bw (default for boss-cn)         — Classic Canva B&W angled-badge style
+ *   navy-exec                              — Executive deep-navy left-bar accent style
+ *   slate-tech                             — Modern slate-gray band header style
+ *   silicon-minimal (default bigtech-us)   — Jake's Resume pure-text minimalist style
  *
  * Emits 3 synced deliverables into --out-dir:
  *   1. <baseName>.html                  (pure ATS-100 static single-column HTML)
@@ -13,7 +19,7 @@
  *   3. 方案2_逐块复制定稿文本.txt         (plain text organized for manual Canva/Word pasting)
  *
  * Usage:
- *   node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--out-dir <dir>]
+ *   node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--style canva-bw|navy-exec|slate-tech|silicon-minimal] [--out-dir <dir>]
  *   node build-resume.mjs --help
  */
 
@@ -22,12 +28,15 @@ import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const VALID_MODES = new Set(['boss-cn', 'bigtech-us']);
+const VALID_STYLES = new Set(['canva-bw', 'navy-exec', 'slate-tech', 'silicon-minimal']);
+const BOSS_STYLES = ['canva-bw', 'navy-exec', 'slate-tech'];
 
 function showHelp() {
-  console.log(`Usage: node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--out-dir <dir>]
+  console.log(`Usage: node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--style <style>] [--out-dir <dir>]
 
 Options:
-  --mode <mode>     boss-cn (default, 2-3p B&W high-density) or bigtech-us (1p Silicon Valley minimalist)
+  --mode <mode>     boss-cn (default, 2-3p high-density) or bigtech-us (1p Silicon Valley minimalist)
+  --style <style>   canva-bw (default boss-cn), navy-exec, slate-tech, or silicon-minimal (default bigtech-us)
   --out-dir <dir>   Output directory (defaults to input JSON's directory)
   -h, --help        Show this help message
 `);
@@ -63,6 +72,32 @@ function resolveMode(data, overrideMode) {
   return raw;
 }
 
+function resolveStyle(mode, data, overrideStyle = null) {
+  if (overrideStyle) {
+    if (!VALID_STYLES.has(overrideStyle)) {
+      throw new Error(`Invalid style "${overrideStyle}". Expected one of: ${[...VALID_STYLES].join(', ')}.`);
+    }
+    return overrideStyle;
+  }
+  const themeStyle = data?.theme?.style;
+  if (mode === 'bigtech-us') {
+    if (data?.theme?.mode === 'bigtech-us' && themeStyle) {
+      if (!VALID_STYLES.has(themeStyle)) {
+        throw new Error(`Invalid style "${themeStyle}". Expected one of: ${[...VALID_STYLES].join(', ')}.`);
+      }
+      return themeStyle;
+    }
+    return 'silicon-minimal';
+  }
+  if (themeStyle) {
+    if (!VALID_STYLES.has(themeStyle)) {
+      throw new Error(`Invalid style "${themeStyle}". Expected one of: ${[...VALID_STYLES].join(', ')}.`);
+    }
+    return themeStyle === 'silicon-minimal' ? 'canva-bw' : themeStyle;
+  }
+  return 'canva-bw';
+}
+
 function validateResumeData(data) {
   if (!data || typeof data !== 'object' || Array.isArray(data)) {
     throw new Error('Input JSON must be an object.');
@@ -91,10 +126,14 @@ function validateResumeData(data) {
   }
 }
 
-function buildCoreCss(mode, theme = {}) {
+function buildCoreCss(mode, theme = {}, styleOverride = null) {
+  const activeStyle = styleOverride || (mode === 'bigtech-us' ? 'silicon-minimal' : 'canva-bw');
+
   if (mode === 'bigtech-us') {
     const fontSizePt = Number(theme.fontSizePt) > 0 ? Number(theme.fontSizePt) : 8.7;
     const lineHeight = Number(theme.lineHeight) > 0 ? Number(theme.lineHeight) : 1.35;
+    const accent = activeStyle === 'navy-exec' ? '#1e3a5f' : activeStyle === 'slate-tech' ? '#334155' : '#111111';
+    const titleBorder = activeStyle === 'navy-exec' ? '#1e3a5f' : activeStyle === 'slate-tech' ? '#475569' : '#111111';
     return `
     @page {
       size: A4;
@@ -109,7 +148,7 @@ function buildCoreCss(mode, theme = {}) {
 
     html, body {
       background: #f3f4f6;
-      color: #111111;
+      color: #1f2937;
       font-family: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', Arial, Helvetica, sans-serif;
       font-size: ${fontSizePt}pt;
       line-height: ${lineHeight};
@@ -125,11 +164,21 @@ function buildCoreCss(mode, theme = {}) {
       box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08);
     }
 
+    code {
+      font-family: 'Segoe UI', 'Microsoft YaHei', Arial, Helvetica, sans-serif;
+      font-size: 95%;
+      font-weight: 600;
+      color: #111827;
+      background: #f5f5f5;
+      border-radius: 2px;
+      padding: 0 2.5px;
+    }
+
     .bt-header {
       text-align: center;
       margin-bottom: 7px;
       padding-bottom: 5px;
-      border-bottom: 1.5px solid #111111;
+      border-bottom: 1.5px solid ${accent};
     }
 
     .bt-name {
@@ -143,7 +192,7 @@ function buildCoreCss(mode, theme = {}) {
     .bt-role {
       font-size: 1.12em;
       font-weight: 600;
-      color: #222222;
+      color: ${accent};
       margin-top: 2px;
     }
 
@@ -165,8 +214,8 @@ function buildCoreCss(mode, theme = {}) {
     .section-title {
       font-size: 1.12em;
       font-weight: 700;
-      color: #000000;
-      border-bottom: 1.1px solid #111111;
+      color: ${accent};
+      border-bottom: 1.1px solid ${titleBorder};
       padding-bottom: 1.5px;
       margin-bottom: 4px;
       display: flex;
@@ -179,14 +228,14 @@ function buildCoreCss(mode, theme = {}) {
     .sec-en {
       font-size: 85%;
       font-weight: 600;
-      color: #444444;
+      color: #4b5563;
       letter-spacing: 0.4px;
     }
 
     .summary-text {
       font-size: 99%;
       line-height: 1.38;
-      color: #1a1a1a;
+      color: #1f2937;
     }
 
     ul.clean-list {
@@ -195,11 +244,11 @@ function buildCoreCss(mode, theme = {}) {
 
     ul.clean-list li {
       margin-bottom: 2px;
-      line-height: 1.35;
+      line-height: inherit;
     }
 
     ul.clean-list li strong {
-      color: #000000;
+      color: #111827;
     }
 
     .project-card {
@@ -223,20 +272,20 @@ function buildCoreCss(mode, theme = {}) {
     .item-title {
       font-size: 1.05em;
       font-weight: 700;
-      color: #000000;
+      color: #111827;
     }
 
     .item-meta {
       font-size: 94%;
       font-weight: 600;
-      color: #333333;
+      color: #4b5563;
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .proj-sub {
       font-size: 98%;
-      color: #222222;
+      color: #374151;
       margin-bottom: 1.5px;
     }
 
@@ -251,12 +300,13 @@ function buildCoreCss(mode, theme = {}) {
       align-items: baseline;
       font-weight: 700;
       font-size: 1.03em;
+      color: #111827;
       margin-bottom: 1.5px;
     }
 
     .edu-detail {
       font-size: 98%;
-      color: #1f1f1f;
+      color: #1f2937;
       margin-bottom: 1.5px;
     }
 
@@ -274,12 +324,111 @@ function buildCoreCss(mode, theme = {}) {
     `;
   }
 
-  const fontSizePt = Number(theme.fontSizePt) > 0 ? Number(theme.fontSizePt) : 9.4;
-  const lineHeight = Number(theme.lineHeight) > 0 ? Number(theme.lineHeight) : 1.46;
+  const fontSizePt = Number(theme.fontSizePt) > 0 ? Number(theme.fontSizePt) : 9.5;
+  const lineHeight = Number(theme.lineHeight) > 0 ? Number(theme.lineHeight) : 1.52;
+
+  let bannerBorder = '2.5px solid #111111';
+  let nameColor = '#111827';
+  let roleColor = '#1f2937';
+  let ringColor = '#374151';
+  let codeCss = `
+      background: #f3f4f6;
+      border: 1px solid #e5e7eb;
+      color: #1f2937;`;
+  let sectionTitleCss = `
+      display: flex;
+      align-items: flex-end;
+      gap: 10px;
+      border-bottom: 1.5px solid #111111;
+      margin-bottom: 7.5px;
+      break-after: avoid;
+      page-break-after: avoid;`;
+  let secBadgeCss = `
+      display: inline-block;
+      background: #111111;
+      color: #ffffff;
+      font-size: 1.08em;
+      font-weight: 700;
+      padding: 2.5px 18px 2.5px 9px;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
+      letter-spacing: 0.6px;`;
+  let secEnCss = `
+      font-size: 90%;
+      font-weight: 600;
+      color: #4b5563;
+      padding-bottom: 2px;`;
+
+  if (activeStyle === 'navy-exec') {
+    bannerBorder = '2px solid #1e3a5f';
+    nameColor = '#0f2942';
+    roleColor = '#1e3a5f';
+    ringColor = '#1e3a5f';
+    codeCss = `
+      background: #eff6ff;
+      border: 1px solid #dbeafe;
+      color: #1e3a5f;`;
+    sectionTitleCss = `
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      border-bottom: 1.2px solid #cbd5e1;
+      padding-bottom: 3px;
+      margin-bottom: 7.5px;
+      break-after: avoid;
+      page-break-after: avoid;`;
+    secBadgeCss = `
+      display: inline-block;
+      background: transparent;
+      color: #1e3a5f;
+      border-left: 3.5px solid #1e3a5f;
+      padding: 0 0 0 8px;
+      font-size: 1.1em;
+      font-weight: 700;
+      letter-spacing: 0.5px;`;
+    secEnCss = `
+      font-size: 90%;
+      font-weight: 600;
+      color: #64748b;
+      padding-bottom: 0;`;
+  } else if (activeStyle === 'slate-tech') {
+    bannerBorder = '2px solid #334155';
+    nameColor = '#0f172a';
+    roleColor = '#334155';
+    ringColor = '#475569';
+    codeCss = `
+      background: #f1f5f9;
+      border: 1px solid #e2e8f0;
+      color: #0f172a;`;
+    sectionTitleCss = `
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #f1f5f9;
+      border-left: 3.5px solid #0f172a;
+      padding: 3px 10px;
+      border-radius: 0 3px 3px 0;
+      margin-bottom: 7.5px;
+      break-after: avoid;
+      page-break-after: avoid;`;
+    secBadgeCss = `
+      display: inline-block;
+      background: transparent;
+      color: #0f172a;
+      font-size: 1.06em;
+      font-weight: 700;
+      padding: 0;
+      letter-spacing: 0.5px;`;
+    secEnCss = `
+      font-size: 90%;
+      font-weight: 600;
+      color: #64748b;
+      padding-bottom: 0;`;
+  }
+
   return `
     @page {
       size: A4;
-      margin: 11mm 13mm;
+      margin: 12mm 14mm;
     }
 
     * {
@@ -290,7 +439,7 @@ function buildCoreCss(mode, theme = {}) {
 
     html, body {
       background: #f3f4f6;
-      color: #1a1a1a;
+      color: #2c323b;
       font-family: 'Source Han Sans SC', 'Noto Sans SC', 'Microsoft YaHei', 'PingFang SC', Arial, Helvetica, sans-serif;
       font-size: ${fontSizePt}pt;
       line-height: ${lineHeight};
@@ -301,9 +450,17 @@ function buildCoreCss(mode, theme = {}) {
     .cv-page {
       width: 210mm;
       margin: 16px auto;
-      padding: 11mm 13mm;
+      padding: 12mm 14mm;
       background: #ffffff;
       box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08);
+    }
+
+    code {
+      font-family: 'Segoe UI', 'Microsoft YaHei', Arial, Helvetica, sans-serif;
+      font-size: 94%;
+      font-weight: 600;
+      border-radius: 3px;
+      padding: 0 3.5px;${codeCss}
     }
 
     .top-banner {
@@ -311,7 +468,7 @@ function buildCoreCss(mode, theme = {}) {
       justify-content: space-between;
       align-items: flex-end;
       padding-bottom: 7px;
-      border-bottom: 2.5px solid #111111;
+      border-bottom: ${bannerBorder};
       margin-bottom: 11px;
     }
 
@@ -323,17 +480,17 @@ function buildCoreCss(mode, theme = {}) {
     }
 
     .cv-name {
-      font-size: 2.2em;
+      font-size: 2.15em;
       font-weight: 700;
       letter-spacing: 2px;
-      color: #111111;
+      color: ${nameColor};
       line-height: 1.1;
     }
 
     .cv-role {
-      font-size: 1.2em;
+      font-size: 1.18em;
       font-weight: 700;
-      color: #222222;
+      color: ${roleColor};
     }
 
     .top-mark {
@@ -341,7 +498,7 @@ function buildCoreCss(mode, theme = {}) {
       align-items: center;
       gap: 6px;
       font-size: 90%;
-      color: #555555;
+      color: #4b5563;
       letter-spacing: 0.5px;
     }
 
@@ -353,7 +510,7 @@ function buildCoreCss(mode, theme = {}) {
     .ring {
       width: 12px;
       height: 12px;
-      border: 1.5px solid #333333;
+      border: 1.5px solid ${ringColor};
       border-radius: 50%;
       margin-left: -4px;
     }
@@ -362,50 +519,50 @@ function buildCoreCss(mode, theme = {}) {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
-      margin-bottom: 10px;
+      gap: 16px;
+      margin-bottom: 11px;
     }
 
     .info-grid {
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 5px;
+      gap: 5.5px;
     }
 
     .info-row {
       display: flex;
-      flex-wrap: wrap;
-      gap: 18px;
-      font-size: 98%;
+      gap: 16px;
+      font-size: 97%;
     }
 
     .info-item {
-      min-width: 215px;
-      color: #1a1a1a;
+      flex: 1 1 0;
+      min-width: 0;
+      color: #2c323b;
     }
 
     .info-label {
       font-weight: 700;
-      color: #111111;
+      color: #111827;
     }
 
     .info-item a {
-      color: #1a1a1a;
+      color: #2c323b;
       text-decoration: none;
     }
 
     .cv-photo-slot {
       width: 24mm;
       height: 32mm;
-      border: 1px solid #bdbdbd;
-      background: #fafafa;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
       display: flex;
       align-items: center;
       justify-content: center;
       text-align: center;
       font-size: 85%;
-      color: #666666;
+      color: #64748b;
       line-height: 1.35;
       flex-shrink: 0;
     }
@@ -414,47 +571,32 @@ function buildCoreCss(mode, theme = {}) {
       width: 24mm;
       height: 32mm;
       object-fit: cover;
-      border: 1px solid #d0d0d0;
+      border: 1px solid #cbd5e1;
       display: block;
       flex-shrink: 0;
     }
 
     .section {
-      margin-bottom: 9.5px;
+      margin-bottom: 11px;
     }
 
-    .section-title {
-      display: flex;
-      align-items: flex-end;
-      gap: 10px;
-      border-bottom: 1.5px solid #111111;
-      margin-bottom: 6.5px;
-      break-after: avoid;
-      page-break-after: avoid;
+    .section-title {${sectionTitleCss}
     }
 
-    .sec-badge {
-      display: inline-block;
-      background: #111111;
-      color: #ffffff;
-      font-size: 1.08em;
-      font-weight: 700;
-      padding: 2.5px 18px 2.5px 9px;
-      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
-      letter-spacing: 0.6px;
+    .sec-badge {${secBadgeCss}
     }
 
-    .sec-en {
-      font-size: 91%;
-      font-weight: 600;
-      color: #444444;
-      padding-bottom: 2px;
+    .sec-en {${secEnCss}
     }
 
     .summary-text {
       font-size: 98%;
-      line-height: 1.5;
-      color: #1f1f1f;
+      line-height: inherit;
+      color: #2c323b;
+    }
+
+    .summary-text strong {
+      color: #111827;
     }
 
     ul.clean-list {
@@ -462,18 +604,18 @@ function buildCoreCss(mode, theme = {}) {
     }
 
     ul.clean-list li {
-      margin-bottom: 3px;
-      line-height: 1.45;
+      margin-bottom: 3.5px;
+      line-height: inherit;
     }
 
     ul.clean-list li strong {
-      color: #111111;
+      color: #111827;
     }
 
     .project-card {
-      margin-bottom: 8px;
-      padding-bottom: 5.5px;
-      border-bottom: 1px dashed #dddddd;
+      margin-bottom: 9.5px;
+      padding-bottom: 7px;
+      border-bottom: 1px dashed #d8dde3;
       break-inside: avoid;
       page-break-inside: avoid;
     }
@@ -489,27 +631,31 @@ function buildCoreCss(mode, theme = {}) {
       justify-content: space-between;
       align-items: baseline;
       gap: 10px;
-      margin-bottom: 3px;
+      margin-bottom: 3.5px;
     }
 
     .item-title {
       font-size: 1.04em;
       font-weight: 700;
-      color: #111111;
+      color: #111827;
     }
 
     .item-meta {
       font-size: 92%;
       font-weight: 600;
-      color: #333333;
+      color: #4b5563;
       white-space: nowrap;
       flex-shrink: 0;
     }
 
     .proj-sub {
-      font-size: 95%;
-      color: #333333;
-      margin-bottom: 3px;
+      font-size: 96%;
+      color: #374151;
+      margin-bottom: 3.5px;
+    }
+
+    .proj-sub strong {
+      color: #111827;
     }
 
     .exp-block, .edu-block {
@@ -523,13 +669,18 @@ function buildCoreCss(mode, theme = {}) {
       align-items: baseline;
       font-weight: 700;
       font-size: 1.01em;
-      margin-bottom: 3px;
+      color: #111827;
+      margin-bottom: 3.5px;
     }
 
     .edu-detail {
       font-size: 96%;
-      color: #222222;
-      margin-bottom: 2.5px;
+      color: #2c323b;
+      margin-bottom: 3px;
+    }
+
+    .edu-detail strong {
+      color: #111827;
     }
 
     @media print {
@@ -753,15 +904,16 @@ ${bodyBlocks.filter(Boolean).join('\n')}
   </div>`;
 }
 
-export function buildPureHtml(data, modeOverride, baseDir = null) {
+export function buildPureHtml(data, modeOverride, baseDir = null, styleOverride = null) {
   const mode = resolveMode(data, modeOverride);
+  const style = resolveStyle(mode, data, styleOverride);
   const title = escapeHtml(data.outputFileName || `${data.name}-简历`);
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <title>${title}</title>
-  <style>${buildCoreCss(mode, data.theme)}</style>
+  <style>${buildCoreCss(mode, data.theme, style)}</style>
 </head>
 <body>
   ${buildCvBodyHtml(data, mode, false, baseDir)}
@@ -770,18 +922,35 @@ export function buildPureHtml(data, modeOverride, baseDir = null) {
 `;
 }
 
-export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
+export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOverride = null) {
   const mode = resolveMode(data, modeOverride);
+  const style = resolveStyle(mode, data, styleOverride);
   const baseName = escapeHtml(data.outputFileName || `${data.name}-简历`);
-  const storageKey = `cn_resume_v2_${mode}_${Buffer.from(baseName).toString('hex').slice(0, 10)}`;
+  const storageKey = `cn_resume_v3_${mode}_${Buffer.from(baseName).toString('hex').slice(0, 10)}`;
   const hasPhotoControls = mode !== 'bigtech-us';
   const showPhotoInit = hasPhotoControls && data?.theme?.showPhoto !== false;
   const modeLabel = mode === 'bigtech-us' ? '模式2·硅谷大厂1页版' : '模式1·直聘高密度版';
   const defaultFontPt = Number(data?.theme?.fontSizePt) > 0
     ? Number(data.theme.fontSizePt)
-    : (mode === 'bigtech-us' ? 8.7 : 9.4);
-  const printableHeightMm = mode === 'bigtech-us' ? 279 : 275;
-  const padVerticalMm = mode === 'bigtech-us' ? 9 : 11;
+    : (mode === 'bigtech-us' ? 8.7 : 9.5);
+  const defaultLineHeight = Number(data?.theme?.lineHeight) > 0
+    ? Number(data.theme.lineHeight)
+    : (mode === 'bigtech-us' ? 1.35 : 1.52);
+  const linePresets = mode === 'bigtech-us' ? [1.28, 1.35, 1.42] : [1.42, 1.52, 1.6];
+  const printableHeightMm = mode === 'bigtech-us' ? 279 : 273;
+  const padVerticalMm = mode === 'bigtech-us' ? 9 : 12;
+
+  const styleMap = mode === 'bigtech-us'
+    ? {}
+    : Object.fromEntries(BOSS_STYLES.map(s => [s, buildCoreCss('boss-cn', data.theme, s)]));
+  const styleSelectHtml = mode === 'bigtech-us'
+    ? ''
+    : `<select class="ed-select" id="styleSelect" title="切换排版风格">
+        <option value="canva-bw"${style === 'canva-bw' ? ' selected' : ''}>风格：极简黑白</option>
+        <option value="navy-exec"${style === 'navy-exec' ? ' selected' : ''}>风格：商务深蓝</option>
+        <option value="slate-tech"${style === 'slate-tech' ? ' selected' : ''}>风格：极客蓝灰</option>
+      </select>`;
+
   const photoControls = hasPhotoControls
     ? `<input type="file" id="photoInput" accept="image/*" style="display: none;">
       <button type="button" class="ed-btn" id="btnPhoto">📷 替换证件照</button>
@@ -793,7 +962,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
 <head>
   <meta charset="UTF-8">
   <title>${baseName}（浏览器直接编辑版）</title>
-  <style id="cv-core-style">${buildCoreCss(mode, data.theme)}</style>
+  <style id="cv-core-style">${buildCoreCss(mode, data.theme, style)}</style>
   <style id="editor-ui-style">
     .editor-bar {
       position: sticky;
@@ -854,7 +1023,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
       flex-wrap: wrap;
     }
 
-    .ed-btn {
+    .ed-btn, .ed-select {
       border: 1px solid #3f3f46;
       background: #27272a;
       color: #ffffff;
@@ -865,7 +1034,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
       font-family: inherit;
     }
 
-    .ed-btn:hover {
+    .ed-btn:hover, .ed-select:hover {
       background: #3f3f46;
     }
 
@@ -955,10 +1124,12 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
       <span class="editor-hint">[${modeLabel}] 点文字即改（纯文本粘贴）；打印将自动生成<strong>多页标准 A4 PDF</strong>（非长截图）。</span>
     </div>
     <div class="editor-actions">
+      ${styleSelectHtml}
       ${photoControls}
       <button type="button" class="ed-btn" id="btnFontDec" title="缩小正文字号">A-</button>
-      <span class="font-readout" id="fontReadout">${defaultFontPt}pt</span>
+      <span class="font-readout" id="fontReadout">${defaultFontPt.toFixed(1)}pt</span>
       <button type="button" class="ed-btn" id="btnFontInc" title="放大正文字号">A+</button>
+      <button type="button" class="ed-btn" id="btnLineHeight" title="切换正文行距（紧/标/舒）">行距:${defaultLineHeight.toFixed(2)}</button>
       <button type="button" class="ed-btn" id="btnSave">💾 暂存</button>
       <button type="button" class="ed-btn" id="btnExportHtml">⬇️ 导出纯净ATS版HTML</button>
       <button type="button" class="ed-btn primary" id="btnPrint" title="打印弹窗请选择：另存为 PDF / A4 / 取消勾选页眉页脚 / 勾选背景图形">🖨️ 导出 A4 PDF</button>
@@ -974,45 +1145,58 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
   <script>
     (function () {
       const MODE = '${mode}';
+      const DEFAULT_STYLE = '${style}';
       const STORAGE_KEY = '${storageKey}';
       const FONT_KEY = STORAGE_KEY + '_fontPt';
+      const LINE_KEY = STORAGE_KEY + '_lineHeight';
+      const STYLE_KEY = STORAGE_KEY + '_style';
       const PRINTABLE_MM = ${printableHeightMm};
       const PAD_V_MM = ${padVerticalMm};
       const DEFAULT_FONT_PT = ${defaultFontPt};
+      const DEFAULT_LINE_HEIGHT = ${defaultLineHeight};
+      const LINE_PRESETS = ${JSON.stringify(linePresets)};
+      const STYLE_MAP = ${JSON.stringify(styleMap).replace(/<\//g, '<\\/')};
 
       const cvRoot = document.getElementById('cvRoot');
       const pageGuides = document.getElementById('pageGuides');
       const pageBadge = document.getElementById('pageBadge');
       const mmRuler = document.getElementById('mmRuler');
       const coreStyle = document.getElementById('cv-core-style');
+      const styleSelect = document.getElementById('styleSelect');
       const photoInput = document.getElementById('photoInput');
       const btnPhoto = document.getElementById('btnPhoto');
       const btnTogglePhoto = document.getElementById('btnTogglePhoto');
       const btnFontDec = document.getElementById('btnFontDec');
       const btnFontInc = document.getElementById('btnFontInc');
       const fontReadout = document.getElementById('fontReadout');
+      const btnLineHeight = document.getElementById('btnLineHeight');
       const btnSave = document.getElementById('btnSave');
       const btnExportHtml = document.getElementById('btnExportHtml');
       const btnPrint = document.getElementById('btnPrint');
       const btnReset = document.getElementById('btnReset');
 
       let currentFontPt = DEFAULT_FONT_PT;
+      let currentLineHeight = DEFAULT_LINE_HEIGHT;
+      let currentStyle = DEFAULT_STYLE;
       let cachedPhotoHtml = '<div class="cv-photo-slot" id="photoSlot" contenteditable="false" title="点击或用上方按钮替换证件照">一寸证件照<br>点击替换</div>';
 
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        cvRoot.innerHTML = saved;
-      }
-
-      const savedFont = parseFloat(localStorage.getItem(FONT_KEY) || '');
-      if (Number.isFinite(savedFont) && savedFont >= 7.6 && savedFont <= 11.2) {
-        applyFontSize(savedFont, false);
+      function syncLineHeightLabel() {
+        if (!btnLineHeight) return;
+        const labels = ['紧', '标', '舒'];
+        let tag = '';
+        for (let i = 0; i < LINE_PRESETS.length; i++) {
+          if (Math.abs(LINE_PRESETS[i] - currentLineHeight) < 0.03) {
+            tag = labels[i] + ' ';
+            break;
+          }
+        }
+        btnLineHeight.textContent = '行距:' + tag + currentLineHeight.toFixed(2);
       }
 
       function applyFontSize(pt, persist) {
         currentFontPt = Math.round(pt * 10) / 10;
         coreStyle.textContent = coreStyle.textContent.replace(
-          /(html,\s*body\s*\{[\s\S]*?font-size:\s*)[\d.]+pt/i,
+          /(html,\\s*body\\s*\\{[\\s\\S]*?font-size:\\s*)[\\d.]+pt/i,
           '$1' + currentFontPt + 'pt'
         );
         fontReadout.textContent = currentFontPt.toFixed(1) + 'pt';
@@ -1020,6 +1204,33 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
           localStorage.setItem(FONT_KEY, String(currentFontPt));
         }
         updatePaginationGuides();
+      }
+
+      function applyLineHeight(lh, persist) {
+        currentLineHeight = Math.round(lh * 100) / 100;
+        coreStyle.textContent = coreStyle.textContent.replace(
+          /(html,\\s*body\\s*\\{[\\s\\S]*?line-height:\\s*)[\\d.]+/i,
+          '$1' + currentLineHeight
+        );
+        syncLineHeightLabel();
+        if (persist) {
+          localStorage.setItem(LINE_KEY, String(currentLineHeight));
+        }
+        updatePaginationGuides();
+      }
+
+      function applyStyle(styleName, persist) {
+        if (STYLE_MAP && STYLE_MAP[styleName]) {
+          currentStyle = styleName;
+          coreStyle.textContent = STYLE_MAP[styleName];
+          applyFontSize(currentFontPt, false);
+          applyLineHeight(currentLineHeight, false);
+          if (styleSelect) styleSelect.value = styleName;
+          if (persist) {
+            localStorage.setItem(STYLE_KEY, styleName);
+          }
+          updatePaginationGuides();
+        }
       }
 
       function updatePaginationGuides() {
@@ -1054,16 +1265,40 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
             pageBadge.textContent = '⚠️ 预计 ' + estPages + ' 页（大厂版建议点 A- 缩至 1 页）';
           }
         } else {
-          if (estPages >= 2 && estPages <= 3 && lastFill >= 35) {
+          if (estPages >= 2 && estPages <= 3 && lastFill >= 55) {
             pageBadge.textContent = '预计 ' + estPages + ' 页 A4（末页填充 ' + lastFill + '%）';
           } else if (estPages > 3) {
             pageBadge.className = 'page-badge danger';
             pageBadge.textContent = '⚠️ 预计 ' + estPages + ' 页（建议点 A- 微缩至 2-3 页）';
           } else {
             pageBadge.className = 'page-badge warn';
-            pageBadge.textContent = '预计 ' + estPages + ' 页 A4（末页仅 ' + lastFill + '%，可点 A-/A+ 调满）';
+            pageBadge.textContent = '预计 ' + estPages + ' 页 A4（末页仅 ' + lastFill + '%，可点 A-/A+ 或行距调满）';
           }
         }
+      }
+
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        cvRoot.innerHTML = saved;
+      }
+
+      const savedStyle = localStorage.getItem(STYLE_KEY);
+      if (savedStyle && STYLE_MAP && STYLE_MAP[savedStyle]) {
+        applyStyle(savedStyle, false);
+      }
+
+      const savedFont = parseFloat(localStorage.getItem(FONT_KEY) || '');
+      if (Number.isFinite(savedFont) && savedFont >= 7.6 && savedFont <= 11.2) {
+        applyFontSize(savedFont, false);
+      } else {
+        fontReadout.textContent = currentFontPt.toFixed(1) + 'pt';
+      }
+
+      const savedLine = parseFloat(localStorage.getItem(LINE_KEY) || '');
+      if (Number.isFinite(savedLine) && savedLine >= 1.2 && savedLine <= 1.8) {
+        applyLineHeight(savedLine, false);
+      } else {
+        syncLineHeightLabel();
       }
 
       function syncPhotoToggleLabel() {
@@ -1101,6 +1336,12 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
           document.execCommand('insertText', false, plain);
         }
       });
+
+      if (styleSelect) {
+        styleSelect.addEventListener('change', function (e) {
+          applyStyle(e.target.value, true);
+        });
+      }
 
       if (btnPhoto && photoInput) {
         btnPhoto.addEventListener('click', function () {
@@ -1162,6 +1403,19 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
         if (currentFontPt < 11.2) applyFontSize(currentFontPt + 0.2, true);
       });
 
+      if (btnLineHeight) {
+        btnLineHeight.addEventListener('click', function () {
+          let idx = 0;
+          for (let i = 0; i < LINE_PRESETS.length; i++) {
+            if (Math.abs(LINE_PRESETS[i] - currentLineHeight) < 0.03) {
+              idx = (i + 1) % LINE_PRESETS.length;
+              break;
+            }
+          }
+          applyLineHeight(LINE_PRESETS[idx], true);
+        });
+      }
+
       cvRoot.addEventListener('input', function () {
         localStorage.setItem(STORAGE_KEY, cvRoot.innerHTML);
         updatePaginationGuides();
@@ -1185,6 +1439,14 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
         clone.querySelectorAll('[contenteditable]').forEach(function (el) {
           el.removeAttribute('contenteditable');
         });
+        const photoEl = clone.querySelector('#photoSlot, .cv-photo, .cv-photo-slot');
+        if (photoEl) {
+          if (photoEl.id === 'photoSlot') photoEl.removeAttribute('id');
+          photoEl.removeAttribute('title');
+          if (photoEl.classList.contains('cv-photo-slot') && photoEl.textContent.indexOf('点击替换') !== -1) {
+            photoEl.innerHTML = '一寸证件照<br>替换区';
+          }
+        }
         const coreCss = coreStyle.textContent;
         const cleanHtml = '<!DOCTYPE html>\\n<html lang="zh-CN">\\n<head>\\n  <meta charset="UTF-8">\\n  <title>${baseName}</title>\\n  <style>' +
           coreCss +
@@ -1205,6 +1467,8 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null) {
       btnReset.addEventListener('click', function () {
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(FONT_KEY);
+        localStorage.removeItem(LINE_KEY);
+        localStorage.removeItem(STYLE_KEY);
         location.reload();
       });
 
@@ -1305,7 +1569,7 @@ export function buildPlainText(data, modeOverride) {
   return lines.join('\n');
 }
 
-export function buildAllFromFile(inputPath, outDir, modeOverride = null) {
+export function buildAllFromFile(inputPath, outDir, modeOverride = null, styleOverride = null) {
   const absInput = resolve(inputPath);
   if (!existsSync(absInput)) {
     throw new Error(`Input file not found: ${absInput}`);
@@ -1313,6 +1577,7 @@ export function buildAllFromFile(inputPath, outDir, modeOverride = null) {
   const data = JSON.parse(readFileSync(absInput, 'utf8'));
   validateResumeData(data);
   const mode = resolveMode(data, modeOverride);
+  const style = resolveStyle(mode, data, styleOverride);
 
   const targetDir = outDir ? resolve(outDir) : dirname(absInput);
   mkdirSync(targetDir, { recursive: true });
@@ -1323,11 +1588,11 @@ export function buildAllFromFile(inputPath, outDir, modeOverride = null) {
   const editorPath = join(targetDir, `${baseName}_浏览器直接改字版.html`);
   const textPath = join(targetDir, '方案2_逐块复制定稿文本.txt');
 
-  writeFileSync(purePath, buildPureHtml(data, mode, baseDir), 'utf8');
-  writeFileSync(editorPath, buildInteractiveHtml(data, mode, baseDir), 'utf8');
+  writeFileSync(purePath, buildPureHtml(data, mode, baseDir, style), 'utf8');
+  writeFileSync(editorPath, buildInteractiveHtml(data, mode, baseDir, style), 'utf8');
   writeFileSync(textPath, buildPlainText(data, mode), 'utf8');
 
-  return { purePath, editorPath, textPath, baseName, mode };
+  return { purePath, editorPath, textPath, baseName, mode, style };
 }
 
 function main() {
@@ -1339,11 +1604,14 @@ function main() {
   let inputFile = null;
   let outDir = null;
   let mode = null;
+  let style = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out-dir' && args[i + 1]) {
       outDir = args[++i];
     } else if (args[i] === '--mode' && args[i + 1]) {
       mode = args[++i];
+    } else if (args[i] === '--style' && args[i + 1]) {
+      style = args[++i];
     } else if (!args[i].startsWith('-')) {
       inputFile = args[i];
     }
@@ -1352,7 +1620,7 @@ function main() {
     console.error('Error: missing <resume-data.json> argument.');
     process.exit(1);
   }
-  const res = buildAllFromFile(inputFile, outDir, mode);
+  const res = buildAllFromFile(inputFile, outDir, mode, style);
   console.log(JSON.stringify({ ok: true, ...res }, null, 2));
 }
 

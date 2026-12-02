@@ -16,13 +16,15 @@
 
 | 模式 | 适用场景 | 页数与版式 | 风格特征 |
 | --- | --- | --- | --- |
-| **模式 1（默认）：`boss-cn`** | Boss 直聘、工控视觉、嵌入式、制造业研发 | **2–3 页 A4** | 黑白极简风（1:1 复刻 Canva 风格，含可开关证件照位、黑底斜切角标题），8–12 技能、5–6 核心对口项目、隐藏年龄、普通院校沉底、结尾 3–4 条务实特点 |
-| **模式 2：`bigtech-us`** | 互联网大厂、外企、规范校招、硅谷风 | **严格 1 页 A4** | 硅谷纯文字极简风（Jake's Resume 风格：居中姓名、无证件照、无黑块装饰、日期右对齐、XYZ 强量化子弹点、默认去自我评价） |
+| **模式 1（默认）：`boss-cn`** | Boss 直聘、工控视觉、嵌入式、制造业研发 | **2–3 页 A4** | 内置 **3 套 ATS 满分风格**（`canva-bw` 极简黑白[默认] / `navy-exec` 商务深蓝 / `slate-tech` 极客蓝灰），含可开关证件照位，8–12 技能、5–6 核心对口项目、隐藏年龄、普通院校沉底、结尾 3–4 条务实特点 |
+| **模式 2：`bigtech-us`** | 互联网大厂、外企、规范校招、硅谷风 | **严格 1 页 A4** | `silicon-minimal` 纯文字极简风（Jake's Resume 风格：居中姓名、无证件照、无装饰色块、日期右对齐、XYZ 强量化子弹点、默认去自我评价） |
 
 4. **一次构建，同步产出 3 份文件**（`scripts/build-resume.mjs`）
-   - `<岗位-姓名>.html`：纯净单栏 ATS-100 静态 HTML（零 `<table>`、零绝对定位、零隐藏字）。
-   - `<岗位-姓名>_浏览器直接改字版.html`：Chrome/Edge 打开直接点哪改哪，自带 **实时 A4 虚线分页参考线、页数填充徽标、`A-`/`A+` 缩放微调、纯文本防污染粘贴、证件照上传/隐藏开关、一键打印标准多页 A4 PDF（非长截图）**。
+   - `<岗位-姓名>.html`：纯净单栏 ATS-100 静态 HTML（零 `<table>`、零绝对定位、零隐藏字，内置柔和无衬线 `<code>` 胶囊与呼吸感排版）。
+   - `<岗位-姓名>_浏览器直接改字版.html`：Chrome/Edge 打开直接点哪改哪，自带 **风格一键切换、实时 A4 虚线分页参考线、页数填充徽标、`A-`/`A+` 缩放微调、行距切换（紧/标/舒）、纯文本防污染粘贴、证件照上传/隐藏开关、一键打印标准多页 A4 PDF（非长截图）**。
    - `方案2_逐块复制定稿文本.txt`：可直接复制进 Canva / Word 的纯文本定稿。
+5. **任意外部模板视觉美观保障（Visual Polish Gate）**
+   - 当用户挑选其他在线简历模板时，Skill 强制 AI 执行「配色克制、行内代码微胶囊化、呼吸留白与等宽对齐、末页填充均衡 ≥60%、逐页 PDF 肉眼审图」六条硬标准，确保任意模板同样美观舒适。
 
 ---
 
@@ -79,8 +81,8 @@ Copy-Item -Path ".\cn-tech-resume-craft\skills\cn-tech-resume-craft" -Destinatio
 # 1. 运行端到端全闭环测试（覆盖双模式构建、双门禁正反打分、PDF 页数校验、零隐私扫描）
 node skills/cn-tech-resume-craft/scripts/test-e2e.mjs
 
-# 2. 模式 1（默认直聘高密度 2-3 页）生成与打分
-node skills/cn-tech-resume-craft/scripts/build-resume.mjs skills/cn-tech-resume-craft/examples/sample-resume.json --mode boss-cn --out-dir ./dist
+# 2. 模式 1（默认直聘高密度 2-3 页）生成与打分（可选 --style canva-bw|navy-exec|slate-tech）
+node skills/cn-tech-resume-craft/scripts/build-resume.mjs skills/cn-tech-resume-craft/examples/sample-resume.json --mode boss-cn --style navy-exec --out-dir ./dist
 node skills/cn-tech-resume-craft/scripts/score-resume.mjs ./dist/机器视觉工程师-林辰.html --mode boss-cn --keywords "C#,WinForm,WPF,VisionPro,Halcon,VisionMaster,Modbus,TCP,PLC,九点标定,亚像素,深度学习,OCR" --json
 
 # 3. 模式 2（硅谷/大厂 1 页版）生成与打分

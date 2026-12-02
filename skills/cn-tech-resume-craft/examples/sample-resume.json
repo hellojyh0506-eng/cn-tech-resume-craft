@@ -5,7 +5,7 @@
   "contact": {
     "phone": "138-0013-8000",
     "email": "linchen_dev@163.com",
-    "location": "苏州 / 无锡 / 长三角（可出差）",
+    "location": "",
     "english": "大学英语六级（CET-6）",
     "honors": "蓝桥杯省三等奖 / C1 驾驶证",
     "github": ""
@@ -151,7 +151,10 @@
     }
   ],
   "theme": {
-    "fontSizePt": 9.4,
-    "lineHeight": 1.46
+    "mode": "boss-cn",
+    "style": "canva-bw",
+    "showPhoto": true,
+    "fontSizePt": 9.5,
+    "lineHeight": 1.52
   }
 }

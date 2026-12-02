@@ -152,9 +152,9 @@ try {
     });
   }
 
-  test('3d. Mode 1 editor pagination/controls, JS syntax valid & simulated clean export passes 100/100', () => {
+  test('3d. Mode 1 editor pagination/controls, working A-/A+ & line-height regexes, & clean export passes 100/100', () => {
     const editorHtml = readFileSync(builtBoss.editorPath, 'utf8');
-    for (const token of ['id="pageGuides"', 'id="pageBadge"', 'id="btnFontDec"', 'id="btnFontInc"', 'id="btnTogglePhoto"', 'addEventListener(\'paste\'', 'closest(\'a\')']) {
+    for (const token of ['id="pageGuides"', 'id="pageBadge"', 'id="styleSelect"', 'id="btnFontDec"', 'id="btnFontInc"', 'id="btnLineHeight"', 'id="btnTogglePhoto"', 'addEventListener(\'paste\'', 'closest(\'a\')']) {
       assert.ok(editorHtml.includes(token), `Missing editor capability: ${token}`);
     }
     const pureHtml = readFileSync(builtBoss.purePath, 'utf8');
@@ -162,19 +162,45 @@ try {
 
     const scriptMatch = editorHtml.match(/<script>([\s\S]*?)<\/script>/i);
     assert.ok(scriptMatch, 'Editor HTML missing <script>');
+    const scriptBody = scriptMatch[1];
+    assert.ok(!scriptBody.includes('(html,s*bodys*{'), 'Broken single-escaped font-size regex detected in emitted JS');
+
+    const fontReMatch = scriptBody.match(/coreStyle\.textContent\.replace\(\s*(\/[^/]+\/[a-z]*),\s*'\$1'\s*\+\s*currentFontPt/);
+    const lineReMatch = scriptBody.match(/coreStyle\.textContent\.replace\(\s*(\/[^/]+\/[a-z]*),\s*'\$1'\s*\+\s*currentLineHeight/);
+    assert.ok(fontReMatch && lineReMatch, 'Missing font-size or line-height regex in emitted script');
+
     const jsPath = join(workTmp, 'editor-boss.js');
-    writeFileSync(jsPath, scriptMatch[1], 'utf8');
+    writeFileSync(jsPath, scriptBody, 'utf8');
     const chk = spawnSync(process.execPath, ['--check', jsPath], { encoding: 'utf8' });
     assert.equal(chk.status, 0, `Editor JS syntax error: ${chk.stderr}`);
 
     const coreCssMatch = editorHtml.match(/<style id="cv-core-style">([\s\S]*?)<\/style>/i);
+    assert.ok(coreCssMatch, 'Missing #cv-core-style');
+
+    // Functional regression check: executing emitted regexes MUST mutate font-size and line-height
+    const fontRe = eval(fontReMatch[1]);
+    const lineRe = eval(lineReMatch[1]);
+    const mutatedFont = coreCssMatch[1].replace(fontRe, '$19.1pt');
+    assert.notEqual(mutatedFont, coreCssMatch[1], 'applyFontSize regex failed to update font-size in #cv-core-style');
+    assert.ok(/html,\s*body\s*\{[\s\S]*?font-size:\s*9\.1pt/i.test(mutatedFont), 'Updated font-size 9.1pt missing after replacement');
+    const mutatedLine = mutatedFont.replace(lineRe, '$11.42');
+    assert.notEqual(mutatedLine, mutatedFont, 'applyLineHeight regex failed to update line-height in #cv-core-style');
+    assert.ok(/html,\s*body\s*\{[\s\S]*?line-height:\s*1\.42/i.test(mutatedLine), 'Updated line-height 1.42 missing after replacement');
+
+    // Verify clean export sanitization logic strips photoSlot id/title/点击替换
+    assert.ok(scriptBody.includes("if (photoEl.id === 'photoSlot') photoEl.removeAttribute('id')"), 'Missing photoSlot id cleanup in clean HTML export');
+    assert.ok(scriptBody.includes("photoEl.removeAttribute('title')"), 'Missing editor title cleanup in clean HTML export');
+
     const cvRootMatch = editorHtml.match(/<div class="cv-page" id="cvRoot"[\s\S]*?<\/div>\s*<\/div>\s*<script>/i);
-    assert.ok(coreCssMatch && cvRootMatch);
+    assert.ok(cvRootMatch);
     const cvCleaned = cvRootMatch[0]
       .replace(/<\/div>\s*<script>[\s\S]*$/i, '')
       .replace(/\s+id="cvRoot"\s+contenteditable="true"\s+spellcheck="false"/i, '')
-      .replace(/\s+contenteditable="false"/gi, '');
+      .replace(/\s+contenteditable="false"/gi, '')
+      .replace(/\s+id="photoSlot"/gi, '')
+      .replace(/\s+title="点击或用上方按钮替换证件照"/gi, '');
     const simulatedExport = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><style>${coreCssMatch[1]}</style></head><body>${cvCleaned}</body></html>`;
+    assert.ok(!simulatedExport.includes('id="photoSlot"'), 'Exported pure HTML must not retain id="photoSlot"');
     const res = auditResumeHtml(simulatedExport, { mode: 'boss-cn', minScore: 95 });
     assert.equal(res.ats.score, 100);
     assert.equal(res.ats.issues.length, 0);
@@ -186,6 +212,32 @@ try {
     assert.equal(pdfRes.ok, true);
     assert.ok(pdfRes.bytes > 100000);
     assert.ok(pdfRes.pages >= 2 && pdfRes.pages <= 3, `Expected 2-3 pages, got ${pdfRes.pages}`);
+  });
+
+  test('3f. All boss-cn style presets (canva-bw, navy-exec, slate-tech) pass 100/100 Grade A', () => {
+    for (const styleName of ['canva-bw', 'navy-exec', 'slate-tech']) {
+      const styleOut = buildAllFromFile(sampleBoss, join(workTmp, `style-${styleName}`), 'boss-cn', styleName);
+      assert.equal(styleOut.style, styleName);
+      const html = readFileSync(styleOut.purePath, 'utf8');
+      const res = auditResumeHtml(html, {
+        mode: 'boss-cn',
+        keywords: 'C#,WinForm,WPF,VisionPro,Halcon,VisionMaster,Modbus,TCP,PLC,九点标定,亚像素,深度学习,OCR',
+        minScore: 95,
+      });
+      assert.equal(res.ats.score, 100, `[${styleName}] ATS ${res.ats.score}: ${JSON.stringify(res.ats.issues)}`);
+      assert.equal(res.ats.grade, 'A');
+      assert.equal(res.ats.issues.length, 0);
+      assert.equal(res.hrAudit.criticalCount, 0);
+      assert.equal(res.hrAudit.warningCount, 0);
+      if (existsSync(careerOpsAts)) {
+        const proc = spawnSync(process.execPath, [careerOpsAts, styleOut.purePath, '--min-score', '95', '--json'], { encoding: 'utf8' });
+        assert.equal(proc.status, 0, `[${styleName}] career-ops failed: ${proc.stderr || proc.stdout}`);
+        const parsed = JSON.parse(proc.stdout);
+        assert.equal(parsed.score, 100, `[${styleName}] career-ops score ${parsed.score}`);
+        assert.equal(parsed.grade, 'A');
+        assert.equal(parsed.issues.length, 0);
+      }
+    }
   });
 
   // 4. Mode 2 (bigtech-us) full closed loop
@@ -232,7 +284,17 @@ try {
     });
   }
 
-  test('4d. Mode 2 PDF exports cleanly as EXACTLY 1 A4 page', () => {
+  test('4d. Mode 2 PDF exports cleanly as EXACTLY 1 A4 page & font-size regex works', () => {
+    const editorHtml = readFileSync(builtBigTech.editorPath, 'utf8');
+    const scriptMatch = editorHtml.match(/<script>([\s\S]*?)<\/script>/i);
+    const coreCssMatch = editorHtml.match(/<style id="cv-core-style">([\s\S]*?)<\/style>/i);
+    assert.ok(scriptMatch && coreCssMatch);
+    const fontReMatch = scriptMatch[1].match(/coreStyle\.textContent\.replace\(\s*(\/[^/]+\/[a-z]*),\s*'\$1'\s*\+\s*currentFontPt/);
+    assert.ok(fontReMatch);
+    const fontRe = eval(fontReMatch[1]);
+    const mutated = coreCssMatch[1].replace(fontRe, '$18.4pt');
+    assert.ok(/html,\s*body\s*\{[\s\S]*?font-size:\s*8\.4pt/i.test(mutated), 'Mode 2 applyFontSize regex failed');
+
     const outPdf = join(workTmp, 'bigtech-out.pdf');
     const pdfRes = exportPdf(builtBigTech.purePath, outPdf);
     assert.equal(pdfRes.ok, true);
@@ -241,7 +303,7 @@ try {
   });
 
   // 5. Negative RED tests
-  test('5a. build-resume.mjs rejects invalid JSON & invalid mode with non-zero exit', () => {
+  test('5a. build-resume.mjs rejects invalid JSON, invalid mode, & invalid style with non-zero exit', () => {
     const badJsonPath = join(workTmp, 'bad.json');
     writeFileSync(badJsonPath, '{"name": ""}', 'utf8');
     const r1 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), badJsonPath], { encoding: 'utf8' });
@@ -249,6 +311,9 @@ try {
 
     const r2 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), sampleBoss, '--mode', 'unknown'], { encoding: 'utf8' });
     assert.notEqual(r2.status, 0);
+
+    const r3 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), sampleBoss, '--style', 'unknown-style'], { encoding: 'utf8' });
+    assert.notEqual(r3.status, 0);
   });
 
   test('5b. score-resume.mjs catches ATS layout/hidden-text violations', () => {
@@ -270,7 +335,7 @@ try {
         <h2 class="section-title">专业技能 Skills</h2>
         <h2 class="section-title">教育背景 Education</h2>
         <h2 class="section-title">自我评价 Self-evaluation</h2>
-        <p>姓名：张三 出生年月：2004年5月 手机：13812345678 邮箱：zhangsan@gmail.com</p>
+        <p>姓名：张三 出生年月：2004年5月 手机：13812345678 邮箱：zhangsan@gmail.com 意向城市：苏州</p>
         <p>期望薪资：15k 工作年限：2年 普通话二乙 一寸证件照替换区 全脱产 培训班 熟悉 OpenClash 和 现场调试，精通一切。</p>
         <p>${'占位文本 '.repeat(60)}</p>
       </body></html>`;
@@ -280,7 +345,7 @@ try {
     const pBoss = spawnSync(process.execPath, [join(__dirname, 'score-resume.mjs'), badFile, '--mode', 'boss-cn', '--json'], { encoding: 'utf8' });
     assert.equal(pBoss.status, 1);
     const bossIds = new Set(JSON.parse(pBoss.stdout).hrAudit.issues.map(i => i.id));
-    for (const id of ['forbidden-header-fields', 'sensitive-terms', 'age-exposed', 'phone-unformatted', 'gmail-domestic-risk', 'cliche-or-lowball', 'low-value-cert', 'bootcamp-phrasing', 'placeholder-photo-slot', 'low-quantification']) {
+    for (const id of ['forbidden-header-fields', 'sensitive-terms', 'age-exposed', 'phone-unformatted', 'gmail-domestic-risk', 'cliche-or-lowball', 'low-value-cert', 'bootcamp-phrasing', 'placeholder-photo-slot', 'hardcoded-target-city', 'low-quantification']) {
       assert.ok(bossIds.has(id), `Expected boss-cn HR check to catch ${id}`);
     }
 

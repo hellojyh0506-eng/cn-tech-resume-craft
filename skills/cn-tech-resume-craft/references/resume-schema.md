@@ -11,18 +11,19 @@
 - `**加粗关键词**` → 渲染为 `<strong>加粗关键词</strong>`（纯文本版自动去掉 `**`）
 - `` `代码或算子` `` → 渲染为 `<code>代码或算子</code>`（纯文本版自动去掉反引号）
 
-## 双模式 `theme` 配置
+## 双模式与风格 `theme` 配置
 
 | 字段 | 可选值 | 说明 |
 | --- | --- | --- |
-| `theme.mode` | `"boss-cn"`（默认） / `"bigtech-us"` | `"boss-cn"` 为直聘高密度黑白 2–3 页版；`"bigtech-us"` 为硅谷/大厂极简 1 页版 |
+| `theme.mode` | `"boss-cn"`（默认） / `"bigtech-us"` | `"boss-cn"` 为直聘高密度 2–3 页版；`"bigtech-us"` 为硅谷/大厂极简 1 页版 |
+| `theme.style` | `"canva-bw"` / `"navy-exec"` / `"slate-tech"` / `"silicon-minimal"` | `boss-cn` 默认 `"canva-bw"`（极简黑白），可选 `"navy-exec"`（商务深蓝）与 `"slate-tech"`（极客蓝灰）；`bigtech-us` 默认 `"silicon-minimal"` |
 | `theme.showPhoto` | `true` / `false` | `boss-cn` 默认 `true`（显示右上角证件照/占位）；`bigtech-us` 默认 `false` |
 | `theme.educationPosition` | `"bottom"` / `"top"` | 未填时：`boss-cn` 默认 `"bottom"`（沉底）；`bigtech-us` 默认 `"top"`（置顶） |
 | `theme.includeSelfEvaluation` | `true` / `false` | 未填时：`boss-cn` 默认 `true`；`bigtech-us` 默认 `false`（去掉自我评价省空间） |
-| `theme.fontSizePt` | 数字（如 `9.4` / `8.8`） | 正文字号（`boss-cn` 默认 `9.4`，`bigtech-us` 默认 `8.8`；编辑器内支持 `A-`/`A+` 实时微调） |
-| `theme.lineHeight` | 数字（如 `1.46` / `1.35`） | 正文行距（`boss-cn` 默认 `1.46`，`bigtech-us` 默认 `1.35`） |
+| `theme.fontSizePt` | 数字（如 `9.5` / `8.7`） | 正文字号（`boss-cn` 默认 `9.5`，`bigtech-us` 默认 `8.7`；编辑器内支持 `A-`/`A+` 实时微调） |
+| `theme.lineHeight` | 数字（如 `1.52` / `1.35`） | 正文行距（`boss-cn` 默认 `1.52`，`bigtech-us` 默认 `1.35`；编辑器支持紧/标/舒切换） |
 
-> **照片嵌入**：可在 `contact` 中选填 `photoPath`（本地相对/绝对图片路径，构建时自动转 Base64 内嵌）或 `photoDataUrl`，留空时编辑器内可一键点击上传或隐藏照片位。
+> **照片与意向城市提示**：可在 `contact` 中选填 `photoPath`（本地相对/绝对图片路径，构建时自动转 Base64 内嵌）或 `photoDataUrl`，留空时编辑器内可一键上传或隐藏照片位。`contact.location`（意向城市）在**跨城海投/全国投递时建议留空**，避免写死单一城市引起异地稳定性顾虑。
 
 ## 完整示例结构
 
@@ -34,7 +35,7 @@
   "contact": {
     "phone": "138-0013-8000",
     "email": "linchen_dev@163.com",
-    "location": "苏州 / 无锡 / 长三角（可出差）",
+    "location": "",
     "english": "大学英语六级（CET-6）",
     "honors": "蓝桥杯省三等奖 / C1 驾驶证",
     "github": "https://github.com/linchen-dev"
@@ -57,7 +58,7 @@
   ],
   "experience": [
     {
-      "org": "工业机器视觉与上位机软件开发专项实训（全脱产）",
+      "org": "工业机器视觉与上位机软件开发专项工程实践",
       "period": "2026.07 – 2026.11 ｜ 机器视觉开发方向",
       "bullets": [
         "**方案评估与光学选型：** ..."
@@ -77,8 +78,10 @@
   ],
   "theme": {
     "mode": "boss-cn",
-    "fontSizePt": 9.4,
-    "lineHeight": 1.46
+    "style": "canva-bw",
+    "showPhoto": true,
+    "fontSizePt": 9.5,
+    "lineHeight": 1.52
   }
 }
 ```

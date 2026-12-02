@@ -26,9 +26,9 @@ When a user triggers this skill at the start of a resume session (unless they al
    > “你好！我是中文工程简历实战助手 `cn-tech-resume-craft`。我可以帮你把分散在 ChatGPT / Gemini / 豆包和本机项目里的真实经历捞出来、去重脱敏，生成 **1:1 复刻极简版式的纯净 HTML、浏览器直接改字版 HTML、纯文本复制版和高清 A4 PDF**。”
 2. **质量与双门禁打分保障（让用户放心）**：
    > “全过程 **100% 立足真实经历绝不造假**，并且自带 **离线双门禁打分引擎（0–100 分 ATS 机器可读性体检 + HR 红线排雷审计）**；出稿后会实机打分，修到 **95 分以上（A 级）且 0 严重红线** 才交付给你。”
-3. **双模式选择菜单（默认模式 1）**：
-   > - **模式 1（默认）— 国内直聘高密度实战版（`boss-cn`）**：适配 Boss 直聘 / 工控视觉 / 嵌入式 / 制造业研发；**2–3 页 A4**，极简黑白风（含证件照位、黑底斜切角标题），8–12 条高密度技能、5–7 个差异化项目、隐藏年龄、普通院校沉底、结尾 3–4 条务实工程特点。
-   > - **模式 2 — 互联网大厂 / 硅谷高精一页版（`bigtech-us`）**：适配大厂 / 外企 / 规范校招 / 硅谷风格；**严格 1 页 A4**，经典纯文字极简风（无证件照、无黑块装饰、日期右对齐、强 XYZ 量化子弹点、精选 3–4 个硬核项目、默认去自我评价）。
+3. **双模式与风格菜单（默认模式 1）**：
+   > - **模式 1（默认）— 国内直聘高密度实战版（`boss-cn`）**：适配 Boss 直聘 / 工控视觉 / 嵌入式 / 制造业研发；**2–3 页 A4**，内置 3 套 ATS 满分视觉风格可选（`canva-bw` 极简黑白[默认] / `navy-exec` 商务深蓝 / `slate-tech` 极客蓝灰，均含可开关证件照位），8–12 条高密度技能、5–7 个差异化项目、隐藏年龄、普通院校沉底、结尾 3–4 条务实工程特点。
+   > - **模式 2 — 互联网大厂 / 硅谷高精一页版（`bigtech-us`）**：适配大厂 / 外企 / 规范校招 / 硅谷风格；**严格 1 页 A4**，`silicon-minimal` 纯文字极简风（无证件照、无装饰色块、日期右对齐、强 XYZ 量化子弹点、精选 3–4 个硬核项目、默认去自我评价）。
 4. **引导用户迈出第一步**：
    - 请用户确认：**“默认按【模式 1：直聘高密度版】推进，还是切换到【模式 2：硅谷/大厂高精一页版】？”**
    - 直接把 [references/memory-extraction-prompt.md](./references/memory-extraction-prompt.md) 中的提示词给用户，引导他们复制发给自己的 ChatGPT / Gemini / 豆包导出历史记忆，或直接粘贴旧简历/上传当前浏览器里的模板截图即可开始。
@@ -47,10 +47,10 @@ When a user triggers this skill at the start of a resume session (unless they al
   - **Tier A (Core-relevant, >= 80%)**: Projects directly aligned with the target role (e.g. machine vision + C# upper-computer projects for a vision role).
   - **Tier B (Adjacent transferable, 0–1 item)**: Projects proving low-level debugging/architecture in a different stack — **discuss and confirm with the user first** and rewrite using target-role engineering terms rather than forcing them in unannounced.
   - **Tier C (Weakly related / hobby)**: Personal side tools in an unrelated domain (e.g. audio transcription tools on a machine vision CV) — **keep out of the main Projects list by default** and reserve for interview conversation/GitHub unless the user explicitly chooses to include them.
-- **Anti-Stereotype Phrasing**: Never duplicate the name row under the banner, never use "全脱产集训 / 培训班 / 早九晚九", and remind the user to upload a real ID photo or toggle off the placeholder slot before final PDF export.
+- **Anti-Stereotype Phrasing & City Guidance**: Never duplicate the name row under the banner, never use "全脱产集训 / 培训班 / 早九晚九", omit `意向城市` (`contact.location`) by default when applying across multiple cities so HR does not question relocation stability, and remind the user to upload a real ID photo or toggle off the placeholder slot before final PDF export.
 - Apply all rules in [references/cn-resume-rules.md](./references/cn-resume-rules.md) according to the chosen mode (`boss-cn` vs `bigtech-us`).
 
-### Stage 3: Real-Browser Template Inspection (`复用用户当前浏览器铁律`)
+### Stage 3: Real-Browser Template Inspection & Visual Polish Gate (`复用用户当前浏览器 + 任意模板美观保障`)
 If the user already has Canva, 五百丁, 乔布简历, or an online resume editor open in their browser:
 - **Path A (Local real-browser CDP tool available, e.g. `chrome_devtools`, `dsh-browser-cdp`, or `127.0.0.1:9222`)**:
   1. Attach ONLY to the user's **already-running real browser** — NEVER spawn a new headless/incognito browser or isolated profile that forces the user to log in again.
@@ -59,12 +59,20 @@ If the user already has Canva, 五百丁, 乔布简历, or an online resume edit
   4. NEVER attempt fragile mouse/keyboard dragging inside Canva's fragmented absolute boxes; replicate the visual style 1:1 in clean single-column HTML + CSS.
 - **Path B (No CDP tool / cloud session / browser debugging disabled)**:
   - Tell the user plainly: **无需重登、无需新开浏览器，直接截 1–2 张你当前浏览器里的简历模板图发我**，通过识图读取版式后 1:1 复刻为流式 HTML/PDF。
+- **任意模板视觉美观六条硬标准（Visual Polish Gate，不管用户选哪个模板都必须达标）**：
+  1. 保留用户所选模板的配色、字体与标题装饰，但一律用单栏流式 DOM 实现（剔除 `<table>`/双栏割裂/进度条）；
+  2. 最多 1 个深沉强调色，正文深炭灰（`#2c323b`）与加粗黑（`#111827`）拉开阅读层级；
+  3. 行内算子/代码（`<code>`）统一同系无衬线浅灰微胶囊样式，绝不退回锯齿默认宋体；
+  4. 留白呼吸感充足（页边距 `11–14mm`、行距 `1.45–1.55`、联系方式等宽垂直对齐）；
+  5. 多页末页填充建议 ≥ 60%（拒绝前两页密不透风、末页空一半）；
+  6. 导出 PDF 后必须逐页肉眼预览确认无断页撕裂或美观瑕疵。
 
 ### Stage 4: Structured Build (3 Synced Deliverables)
 - Author `resume-data.json` following [references/resume-schema.md](./references/resume-schema.md) (see [examples/sample-resume.json](./examples/sample-resume.json) for Mode 1, [examples/sample-resume-bigtech.json](./examples/sample-resume-bigtech.json) for Mode 2).
-- Run `build-resume.mjs` (defaults to `--mode boss-cn`):
+- Run `build-resume.mjs` (defaults to `--mode boss-cn --style canva-bw`; also supports `--style navy-exec` / `slate-tech` / `silicon-minimal`):
   ```bash
-  node scripts/build-resume.mjs <resume-data.json> --mode boss-cn --out-dir <output-dir>
+  node scripts/build-resume.mjs <resume-data.json> --mode boss-cn --style canva-bw --out-dir <output-dir>
+  node scripts/build-resume.mjs <resume-data.json> --mode boss-cn --style navy-exec --out-dir <output-dir>
   node scripts/build-resume.mjs <resume-data.json> --mode bigtech-us --out-dir <output-dir>
   ```
 - Outputs 3 synced files: `<name>.html` (pure ATS-100 static HTML), `<name>_浏览器直接改字版.html` (live Chrome editor), and `方案2_逐块复制定稿文本.txt`.
@@ -78,11 +86,11 @@ If the user already has Canva, 五百丁, 乔布简历, or an online resume edit
 - Iterate until ATS score is **>= 95/100 (Grade A)** and `hrAudit.criticalCount === 0` (also check `career-ops/verify-ats.mjs` & `verify-cv-facts.mjs` if installed locally).
 
 ### Stage 6: Headless PDF Export & Visual QA
-- Clarify to the user that the generated HTML is **NOT a single long screenshot**: the interactive editor displays real-time A4 dashed pagination lines, a live page-count badge, and `A-` / `A+` font micro-controls; printing in Chrome/Edge (`另存为 PDF`, A4, uncheck headers/footers, check background graphics) or running `export-pdf.mjs` produces a real **multi-page vector A4 PDF** (using an isolated temp profile so it never touches websites or disrupts the user's running browser):
+- Clarify to the user that the generated HTML is **NOT a single long screenshot**: the interactive editor displays real-time A4 dashed pagination lines, a live page-count badge, style preset switcher, `A-` / `A+` font micro-controls, and a line-height toggle (`紧/标/舒`); printing in Chrome/Edge (`另存为 PDF`, A4, uncheck headers/footers, check background graphics) or running `export-pdf.mjs` produces a real **multi-page vector A4 PDF** (using an isolated temp profile so it never touches websites or disrupts the user's running browser):
   ```bash
   node scripts/export-pdf.mjs <pure.html> <output.pdf>
   ```
-- Verify exact page count (`2–3` pages for `boss-cn`; **exact `1` page** for `bigtech-us`) and visually inspect rendered PDF pages.
+- Verify exact page count (`2–3` pages for `boss-cn` with balanced last page; **exact `1` page** for `bigtech-us`) and **MANDATORILY inspect every rendered PDF page visually via image/file reading** against the Visual Polish Gate before handoff.
 
 ## Common Mistakes
 
