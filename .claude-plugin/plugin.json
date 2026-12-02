@@ -1,6 +1,6 @@
 {
   "name": "cn-tech-resume-craft",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Chinese engineering resume crafting & offline ATS/HR scoring skill (Boss Zhipin 2-3p + Big-Tech 1p dual modes, cross-AI memory prompt, Canva-to-HTML replication, zero npm dependencies).",
   "author": {
     "name": "hellojyh0506-eng",

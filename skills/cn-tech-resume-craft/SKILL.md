@@ -14,7 +14,7 @@ A guided, zero-dependency closed-loop workflow for crafting, scoring, and export
 1. **Zero Fabrication**: NEVER invent employers, job titles, degrees, dates, awards, or unverified metrics.
 2. **Authorship Boundary**: NEVER conflate using a framework/tool/AI with authoring or building it.
 3. **Strict Desensitization**: NEVER include proxy/VPN tools, side-hustle monetization, or sensitive private details.
-4. **Never Force Re-Login**: NEVER launch a blank headless, incognito, or isolated browser to inspect a user's open Canva/resume website. Reuse their running real browser via CDP or ask for screenshots.
+4. **Never Force Re-Login / Never Launch a Blank Browser**: NEVER launch ANY new Chrome, Edge, Playwright, Puppeteer, Selenium, `--user-data-dir=<temp>`, incognito, or headless window via shell or tools to inspect a user's open Canva/resume website. Reuse ONLY their already-running real browser via live CDP or ask for screenshots.
 
 ---
 
@@ -29,17 +29,24 @@ When a user triggers this skill at the start of a resume session (unless they al
 3. **双模式与风格菜单（默认模式 1）**：
    > - **模式 1（默认）— 国内直聘高密度实战版（`boss-cn`）**：适配 Boss 直聘 / 工控视觉 / 嵌入式 / 制造业研发；**2–3 页 A4**，内置 3 套 ATS 满分视觉风格可选（`canva-bw` 极简黑白[默认] / `navy-exec` 商务深蓝 / `slate-tech` 极客蓝灰，均含可开关证件照位），8–12 条高密度技能、5–7 个差异化项目、隐藏年龄、普通院校沉底、结尾 3–4 条务实工程特点。
    > - **模式 2 — 互联网大厂 / 硅谷高精一页版（`bigtech-us`）**：适配大厂 / 外企 / 规范校招 / 硅谷风格；**严格 1 页 A4**，`silicon-minimal` 纯文字极简风（无证件照、无装饰色块、日期右对齐、强 XYZ 量化子弹点、精选 3–4 个硬核项目、默认去自我评价）。
-4. **引导用户迈出第一步**：
+4. **引导用户迈出第一步（禁止只丢文件路径）**：
    - 请用户确认：**“默认按【模式 1：直聘高密度版】推进，还是切换到【模式 2：硅谷/大厂高精一页版】？”**
-   - 直接把 [references/memory-extraction-prompt.md](./references/memory-extraction-prompt.md) 中的提示词给用户，引导他们复制发给自己的 ChatGPT / Gemini / 豆包导出历史记忆，或直接粘贴旧简历/上传当前浏览器里的模板截图即可开始。
+   - 如果用户没有现成完整简历，**必须读取 [references/memory-extraction-prompt.md](./references/memory-extraction-prompt.md) 并把完整提示词直接用代码块（` ```text ... ``` `）内联贴在聊天回复里**，让用户点右上角一键复制发给 **豆包 / ChatGPT / Gemini / DeepSeek / Kimi**；**严禁只发一个文件路径或链接让用户自己点进文件夹打开复制！**
 
 ---
 
 ## Seven-Stage Workflow
 
 ### Stage 1: Cross-AI Memory & Local Workspace Mining
-- Have the user paste the prompt in [references/memory-extraction-prompt.md](./references/memory-extraction-prompt.md) into their AI clients and bring back the exported summary.
+- **Inline Copyable Prompt (`必须内联输出`)**: Read [references/memory-extraction-prompt.md](./references/memory-extraction-prompt.md) and paste its complete prompt text directly inside a fenced `text` code block in your message whenever the user needs to extract history from 豆包 / ChatGPT / Gemini / DeepSeek / Kimi. NEVER send a bare link/filename like `经历提取提示词` and tell the user to open it themselves.
 - If running on the user's local machine, inspect local project folders/notes (read-only) to verify real code, bug fixes, and engineering evidence.
+
+### Stage 1.5: Sparse-Input & Project-Driven Co-Creation (`信息不足时：先干活、再补缺`)
+When the user only provides minimal basics (e.g. name, major, age) plus several local project folders, code snippets, or brief descriptions:
+1. **先干活、再补缺（Draft-First, Ask-Second）**：Do NOT interrogate the user with 10 questions upfront. Immediately inspect the provided projects/files and output a structured draft skeleton (project cards + mined skills + drafted recruiter-friendly traits).
+2. **项目反推专业技能（Mandatory Skill Mining）**：Professional skills are distilled from projects — automatically extract `8–12` grouped skills (`boss-cn`) or `4–6` skill lines (`bigtech-us`) from real code, SDKs, protocols, and debugging work instead of waiting for the user to list skills manually.
+3. **结合岗位草拟面试官友好型特点（Recruiter-Friendly Traits Drafting）**：If the user has not provided `自我评价/个人特点`, proactively draft `3–4` pragmatic engineering traits tailored to the target role and grounded in their projects (e.g. root-cause debugging habit, schema/doc discipline, cross-team alignment, delivery resilience, English doc reading), explicitly tagged **`（AI 结合岗位与项目草拟，请确认是否符合本人情况）`**. NEVER fabricate unverified degrees, awards, certs, driver's licenses, employers, or test numbers.
+4. **轻量补缺追问（Gap-Driven Q&A, max 3–5 项）**：After presenting the draft, ask only for hard facts the AI cannot invent — (1) contact & education dates, (2) missing quantitative metrics / verification method (marked `[待确认]` in draft), and (3) bonus certs/willingness (CET-6, competitions, driver's license, travel/relocation tolerance) — formatted as quick 1-line fill-ins.
 
 ### Stage 2: Fact Audit, Desensitization, Relevance Filtering & Mode Calibration
 - Reconcile conflicts before drafting (exact major per 学信网, domestic QQ/163/126 email for `boss-cn`, CET-6 display rule: `< 500` show level only / `>= 550` show score, drop redundant CET-4 and Putonghua certs).
@@ -52,13 +59,14 @@ When a user triggers this skill at the start of a resume session (unless they al
 
 ### Stage 3: Real-Browser Template Inspection & Visual Polish Gate (`复用用户当前浏览器 + 任意模板美观保障`)
 If the user already has Canva, 五百丁, 乔布简历, or an online resume editor open in their browser:
-- **Path A (Local real-browser CDP tool available, e.g. `chrome_devtools`, `dsh-browser-cdp`, or `127.0.0.1:9222`)**:
-  1. Attach ONLY to the user's **already-running real browser** — NEVER spawn a new headless/incognito browser or isolated profile that forces the user to log in again.
+- **Path A (Live CDP connection already attached to user's running real browser, e.g. `chrome_devtools`, `dsh-browser-cdp`, or `127.0.0.1:9222`)**:
+  1. Attach ONLY to the user's **already-running real browser** — NEVER spawn a new Chrome/Edge window, NEVER pass `--user-data-dir=<temp>`, NEVER open Playwright/incognito/headless browsers via shell (`start chrome`, `msedge`, etc.).
   2. Call `list_pages` (read-only) to locate the user's open resume tab without closing or overwriting any existing tabs.
   3. Capture `take_screenshot` + read-only `evaluate_script` to inspect fonts, page dimensions, colors, and section layout.
   4. NEVER attempt fragile mouse/keyboard dragging inside Canva's fragmented absolute boxes; replicate the visual style 1:1 in clean single-column HTML + CSS.
-- **Path B (No CDP tool / cloud session / browser debugging disabled)**:
-  - Tell the user plainly: **无需重登、无需新开浏览器，直接截 1–2 张你当前浏览器里的简历模板图发我**，通过识图读取版式后 1:1 复刻为流式 HTML/PDF。
+- **Path B (No live CDP / browser debugging disabled — HARD STOP)**:
+  - **STOP immediately. NEVER run `start chrome`, NEVER launch Edge, NEVER open a profile-less or blank window.**
+  - Tell the user plainly: **“我不会新开空白浏览器让你重登。请直接截 1–2 张你当前浏览器里的简历模板图发我（最快 3 秒搞定），或者确认开启你桌面默认 Chrome Profile 的 CDP 调试端口后我再连过去看。”** Read the screenshot(s) visually and replicate 1:1 in clean HTML/PDF.
 - **任意模板视觉美观六条硬标准（Visual Polish Gate，不管用户选哪个模板都必须达标）**：
   1. 保留用户所选模板的配色、字体与标题装饰，但一律用单栏流式 DOM 实现（剔除 `<table>`/双栏割裂/进度条）；
   2. 最多 1 个深沉强调色，正文深炭灰（`#2c323b`）与加粗黑（`#111827`）拉开阅读层级；

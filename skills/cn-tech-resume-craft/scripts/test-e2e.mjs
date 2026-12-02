@@ -78,7 +78,10 @@ try {
     assert.ok(skillMd.includes('boss-cn') && skillMd.includes('bigtech-us'), 'Missing dual-mode options');
     assert.ok(/默认/.test(skillMd), 'Missing default mode indication');
     assert.ok(/打分/.test(skillMd), 'Missing scoring assurance in onboarding');
-    assert.ok(/already-running real browser|正在使用的真实浏览器/.test(skillMd), 'Missing real-browser reuse rule');
+    assert.ok(skillMd.includes('already-running real browser') || skillMd.includes('正在使用的真实浏览器'), 'Missing real-browser reuse rule');
+    assert.ok(skillMd.includes('start chrome') && /NEVER launch ANY new Chrome/i.test(skillMd), 'Missing hard-stop ban on launching new/profile-less Chrome/Edge');
+    assert.ok(skillMd.includes('必须内联输出') && skillMd.includes('严禁只发一个文件路径或链接'), 'Missing inline copyable prompt requirement');
+    assert.ok(skillMd.includes('先干活、再补缺') && skillMd.includes('项目反推专业技能'), 'Missing sparse-input project-driven skill mining & trait drafting rules');
     assert.ok(skillMd.includes('岗位相关性三档斟酌法则'), 'Missing relevance 3-tier rule');
     assert.ok(skillMd.includes('NOT a single long screenshot'), 'Missing non-long-screenshot pagination note');
 

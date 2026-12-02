@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.3.0 (2026-12-02)
+
+### Real-World UX Improvements
+- **Hard-stop real-browser guard (`SKILL.md` Red Line #4 & Stage 3)**: Strictly forbids launching new/profile-less Chrome, Edge, Playwright, or headless browsers via shell; stops and asks for 1–2 screenshots or a live default-profile CDP endpoint instead of forcing re-login.
+- **Inline copyable memory prompt (`SKILL.md` Stage 0 & Stage 1)**: Mandates pasting the full memory extraction prompt directly inside a fenced `text` code block for 豆包 / ChatGPT / Gemini / DeepSeek / Kimi — never sending only a file link for users to open manually.
+- **Sparse-input project-driven co-creation (`SKILL.md` Stage 1.5 & `cn-resume-rules.md` Section 8)**: Introduces "Draft-First, Ask-Second" when users provide minimal info + project folders: automatically mines skills from projects, drafts recruiter-friendly engineering traits tagged for user confirmation, and asks 3–5 crisp gap-only follow-up items.
+
 ## v1.2.0 (2026-12-02)
 
 ### Features & Fixes
