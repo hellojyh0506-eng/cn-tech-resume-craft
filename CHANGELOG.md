@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.8.0 (2026-12-02)
+
+### Open-Source AI-Trace Content Auditor & Recruiter-Grade Engineering Prose
+- **Added `scripts/audit-content.mjs` (0 external dependencies)**: Deterministic 10-point content humanizer & hiring-manager auditor grounded in `op7418/Humanizer-zh` (MIT), `blader/humanizer` (MIT), `santifer/career-ops` (`recruiter-side.md` / `hm-audit.md`), and `geekcompany/ResumeSample`. Detects AI buzzwords (`赋能/痛点/兜底/沉淀/全链路/闭环`), false contrast (`不仅…更/而非`), `进行+动词` padding, repetitive 2-char bullet openings (`熟练x7`), stacked `的` clauses, punctuation slop, inline bolding, robotic colon subheadings, filler clichés, weak passive ownership, and unquantified projects on both `.json` and `.html` inputs.
+- **Integrated into `score-resume.mjs` (Triple-Gate Audit)** and documented in `references/content-humanizer-rubric.md`, `SKILL.md` Stage 5, and `cn-resume-rules.md`.
+- **Rewrote sample resumes (`examples/sample-resume.json`, `examples/sample-resume-bigtech.json`)**: Eliminated every AI-writing trace (`51 -> 100/100 low risk` in `boss-cn`, `88 -> 100/100 low risk` in `bigtech-us`), varied skill-list openings, replaced passive `参与` phrasing with active truthful engineering deliverables, and tightened self-evaluation into grounded field habits.
+
 ## v1.7.0 (2026-12-02)
 
 ### Full Anti-AI-Smell Overhaul & Visual Hierarchy Refinement

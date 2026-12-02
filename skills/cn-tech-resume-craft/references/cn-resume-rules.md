@@ -68,6 +68,8 @@ HR 初筛一份简历通常不到 1 分钟，技术主管首屏扫描约 6 秒�
 5. **敏感信息脱敏清单**：
    - 绝对不出现任何网络代理/翻墙工具名（如 OpenClash、Clash、Hysteria2、Shadowrocket 等）及商业副业/接单平台信息；
    - 投递国内传统制造业/工控企业时，不写“正在备考雅思 7 分”或“考研规划”，防止 HR 误判短期过渡离职风险。
+6. **开源工具链去 AI 味强制过检**：
+   - 交稿前必须运行 `node scripts/audit-content.mjs <resume-data.json|pure.html> --min-score 90 --json`（规则源自 `op7418/Humanizer-zh`、`blader/humanizer`、`career-ops` 与 `ResumeSample`），确认 `aiRiskLevel: "low"` 且无高频 AI 黑话（`赋能`、`痛点`、`兜底`、`沉淀`、`全链路`、`优化冲刺`）、无 `进行+动词` 汇报腔、无“熟练”连续复读开头与强行对比转折词；详细改写示例见 [content-humanizer-rubric.md](./content-humanizer-rubric.md)。
 
 ---
 

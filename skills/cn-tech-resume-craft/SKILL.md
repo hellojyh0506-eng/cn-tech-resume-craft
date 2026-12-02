@@ -67,7 +67,7 @@ When the user only provides minimal basics (e.g. name, major, age) plus several 
     2. **有真实全职工作经历或名企对口实习**：设置 **`experiencePosition: "top"`** 且 **`experienceTitle: "工作经历"`**，把工作经历放在项目前面；仅以应届实训/校内实践为主时用 `experiencePosition: "bottom"` + `"专业实践经历"`。
     3. **年龄/出生年月**：应届适龄或招聘方明确偏好年轻精力时可按用户意愿保留（`contact.age`）；仅当明显偏小或偏大容易被锚定压薪时建议省略。
   - Never duplicate the name row under the banner, never use "全脱产集训 / 培训班 / 早九晚九", omit `意向城市` (`contact.location`) by default when applying across multiple cities, and remind the user to upload a real ID photo or toggle off the placeholder slot before final PDF export.
-- Apply all rules in [references/cn-resume-rules.md](./references/cn-resume-rules.md) according to the chosen mode (`boss-cn` vs `bigtech-us`).
+- Apply all rules in [references/cn-resume-rules.md](./references/cn-resume-rules.md) and the open-source content humanizer rubric in [references/content-humanizer-rubric.md](./references/content-humanizer-rubric.md) according to the chosen mode (`boss-cn` vs `bigtech-us`).
 
 ### Stage 3: Real-Browser F12 DOM/CSS Inspection & Visual Polish Gate (`F12 元素级智能复刻 + 美观保障`)
 We do NOT restrict users to fixed built-in presets! Whenever the user points to ANY resume template in Canva, 五百丁, 乔布简历, 超级简历, Overleaf, or a screenshot:
@@ -106,13 +106,17 @@ NEVER ship a dead static HTML without the interactive browser editor! Choose whi
   ```
   This wraps ANY custom template HTML into `<name>_浏览器直接改字版.html` with click-to-edit text, clickable photo upload/toggle, universal `A-`/`A+` & line-height overrides, block-aware A4 guides, and clean ATS HTML export!
 
-### Stage 5: Dual-Gate Scoring & Audit
-- Score the generated pure HTML with matching `--mode`:
+### Stage 5: Triple-Gate Scoring & Open-Source Content Humanizer Audit
+- Score the generated pure HTML AND inspect content prose against our open-source auditor (grounded in `op7418/Humanizer-zh`, `blader/humanizer`, `santifer/career-ops`, and `geekcompany/ResumeSample`):
   ```bash
+  node scripts/audit-content.mjs <resume-data.json|pure.html> --min-score 90 --json
   node scripts/score-resume.mjs <pure.html> --mode boss-cn --keywords "<k1,k2,...>" --min-score 95 --json
   node scripts/score-resume.mjs <pure.html> --mode bigtech-us --keywords "<k1,k2,...>" --min-score 95 --json
   ```
-- Iterate until ATS score is **>= 95/100 (Grade A)** and `hrAudit.criticalCount === 0` (also check `career-ops/verify-ats.mjs` & `verify-cv-facts.mjs` if installed locally).
+- Iterate until:
+  1. `audit-content.mjs` reaches **`score >= 90` (`aiRiskLevel: "low"`)** with zero AI buzzwords (`赋能/痛点/兜底/沉淀/全链路/闭环`), zero `进行+动词` phrasing, zero `不仅…更/而非` contrast templates, and varied active bullet openings;
+  2. `score-resume.mjs` achieves **ATS >= 95/100 (Grade A)** and **`hrAudit.criticalCount === 0`** (also cross-check `career-ops/verify-ats.mjs` & `verify-cv-facts.mjs` if installed locally);
+  3. **Hiring-Manager Pass**: Re-read every bullet using the 5-question recruiter checklist in [references/content-humanizer-rubric.md](./references/content-humanizer-rubric.md) to verify ownership accuracy, concrete hardware/software actions, and factual proof metrics.
 
 ### Stage 6: Headless PDF Export & Visual QA
 - Clarify to the user that the generated HTML is **NOT a single long screenshot**: the interactive editor displays block-aware A4 dashed pagination lines, a live page-count badge, auto-save persistence across page refresh/close (`localStorage` + IndexedDB fallback + Canvas ID photo compression), confirmation warning on `↺ 恢复初稿`, `A-` / `A+` font micro-controls, a line-height toggle (`紧/标/舒`), and clickable ID photo swap/hide; printing in Chrome/Edge (`另存为 PDF`, A4, uncheck headers/footers, check background graphics) or running `export-pdf.mjs` produces a real **multi-page vector A4 PDF** (using an isolated temp profile so it never touches websites or disrupts the user's running browser):

@@ -28,6 +28,7 @@ import { fileURLToPath } from 'node:url';
 
 import { buildAllFromFile } from './build-resume.mjs';
 import { auditResumeHtml } from './score-resume.mjs';
+import { auditResumeContent } from './audit-content.mjs';
 import { exportPdf } from './export-pdf.mjs';
 import { compareSemver, readLocalManifest } from './update-skill.mjs';
 
@@ -361,6 +362,22 @@ try {
     assert.ok(eduIdx > 0 && expIdx > eduIdx && projIdx > expIdx, `Expected Education (${eduIdx}) -> Work Experience (${expIdx}) -> Projects (${projIdx})`);
   });
 
+  test('3h. Mode 1 passes open-source audit-content.mjs CLI & API with 100/100 low AI risk', () => {
+    const jsonAudit = auditResumeContent(readFileSync(sampleBoss, 'utf8'), { minScore: 95 });
+    assert.equal(jsonAudit.score, 100, `JSON content audit ${jsonAudit.score}: ${JSON.stringify(jsonAudit.issues)}`);
+    assert.equal(jsonAudit.aiRiskLevel, 'low');
+    assert.equal(jsonAudit.issues.length, 0);
+
+    const cliProc = spawnSync(process.execPath, [join(__dirname, 'audit-content.mjs'), builtBoss.purePath, '--min-score', '95', '--json'], {
+      encoding: 'utf8',
+    });
+    assert.equal(cliProc.status, 0, `audit-content CLI failed: ${cliProc.stderr || cliProc.stdout}`);
+    const parsed = JSON.parse(cliProc.stdout);
+    assert.equal(parsed.score, 100);
+    assert.equal(parsed.aiRiskLevel, 'low');
+    assert.equal(parsed.issues.length, 0);
+  });
+
   // 4. Mode 2 (bigtech-us) full closed loop
   const sampleBigTech = join(SKILL_ROOT, 'examples', 'sample-resume-bigtech.json');
   const bigTechOutDir = join(workTmp, 'out-bigtech');
@@ -432,6 +449,17 @@ try {
     assert.equal(pdfRes.pages, 1, `Expected strictly 1 page for bigtech-us, got ${pdfRes.pages}`);
   });
 
+  test('4e. Mode 2 passes open-source audit-content.mjs with 100/100 low AI risk', () => {
+    const res = auditResumeContent(readFileSync(sampleBigTech, 'utf8'), { minScore: 95 });
+    assert.equal(res.score, 100, `BigTech content audit ${res.score}: ${JSON.stringify(res.issues)}`);
+    assert.equal(res.aiRiskLevel, 'low');
+    assert.equal(res.issues.length, 0);
+
+    const htmlRes = auditResumeContent(readFileSync(builtBigTech.purePath, 'utf8'), { minScore: 95 });
+    assert.equal(htmlRes.score, 100);
+    assert.equal(htmlRes.aiRiskLevel, 'low');
+  });
+
   // 5. Negative RED tests
   test('5a. build-resume.mjs rejects invalid JSON, invalid mode, & missing --wrap-html file with non-zero exit', () => {
     const badJsonPath = join(workTmp, 'bad.json');
@@ -498,6 +526,51 @@ try {
     assert.ok(btIds.has('bigtech-photo-warning'));
     assert.ok(btIds.has('bigtech-self-eval-warning'));
     assert.ok(!btIds.has('gmail-domestic-risk'), 'bigtech-us should allow gmail.com');
+  });
+
+  test('5d. audit-content.mjs catches AI buzzwords, false contrast, 进行+动词, repeated openings & weak ownership', () => {
+    const aiSlopJson = {
+      name: '李四',
+      targetRole: '机器视觉工程师',
+      contact: { phone: '138-0013-8000', email: 'lisi@163.com', english: 'CET-6' },
+      summary: '在工业自动化不断发展的背景下，不仅关注算法精度，更持续赋能客户业务痛点，实现全链路工程闭环与经验沉淀，而非简单调参。',
+      skills: [
+        { label: '能力一', detail: '熟练使用 C# 进行视觉算法搭建，保证代码兜底。' },
+        { label: '能力二', detail: '熟练使用 Halcon 的高精度几何测量算子的稳定运行的复杂参数调试的工具。' },
+        { label: '能力三', detail: '熟练使用 VisionPro。' },
+        { label: '能力四', detail: '熟练使用 Python。' },
+        { label: '能力五', detail: '熟练使用 OpenCV。' },
+      ],
+      projects: [
+        {
+          title: '视觉检测平台',
+          bullets: [
+            '**项目职责：**参与了视觉软件的日常维护。',
+            '**核心成果：**协助完成了现场联调，效果显著。',
+          ],
+        },
+      ],
+      experience: [],
+      education: { school: '某大学', period: '2020-2024', honors: 'CET-6 / CET-6' },
+    };
+    const res = auditResumeContent(aiSlopJson, { minScore: 90 });
+    assert.equal(res.pass, false);
+    assert.notEqual(res.aiRiskLevel, 'low');
+    const ids = new Set(res.issues.map(i => i.id));
+    for (const id of [
+      'humanizer-ai-vocab',
+      'humanizer-false-contrast',
+      'humanizer-jinxing-verb',
+      'humanizer-opening-repetition',
+      'humanizer-layered-de',
+      'humanizer-inline-bold',
+      'humanizer-filler-cliche',
+      'recruiter-weak-ownership',
+      'recruiter-weak-proof',
+      'repeated-credential-spam',
+    ]) {
+      assert.ok(ids.has(id), `Expected audit-content.mjs to catch ${id}, got ${JSON.stringify([...ids])}`);
+    }
   });
 
   // 6. Versioning & update interface

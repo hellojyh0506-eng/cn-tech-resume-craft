@@ -51,13 +51,15 @@ cn-tech-resume-craft/
         ├── references/
         │   ├── memory-extraction-prompt.md
         │   ├── cn-resume-rules.md
+        │   ├── content-humanizer-rubric.md # 基于 Humanizer-zh / career-ops / ResumeSample 的去 AI 味写作规范
         │   └── resume-schema.md
         ├── examples/
         │   ├── sample-resume.json          # 模式 1（Boss 直聘 3 页版）示例
         │   └── sample-resume-bigtech.json  # 模式 2（硅谷/大厂 1 页版）示例
         └── scripts/
             ├── build-resume.mjs            # 双模式生成 3 份同步文件
-            ├── score-resume.mjs            # 离线 ATS + 模式化 HR 红线双门禁打分
+            ├── audit-content.mjs           # 基于开源规则的简历内容去 AI 味与面试官视角审计脚本
+            ├── score-resume.mjs            # 离线 ATS + 内容人感 + HR 红线三门禁打分
             ├── export-pdf.mjs              # 本机 Chrome/Edge 导出矢量 A4 PDF
             ├── update-skill.mjs            # 零依赖在线检查与一键更新脚本
             └── test-e2e.mjs                # 端到端全闭环测试

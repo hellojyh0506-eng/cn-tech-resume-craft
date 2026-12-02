@@ -15,6 +15,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { auditResumeContent } from './audit-content.mjs';
 
 const VALID_MODES = new Set(['boss-cn', 'bigtech-us']);
 
@@ -382,9 +383,17 @@ export function auditResumeHtml(html, opts = {}) {
   }
 
   const minScore = Number(opts.minScore ?? 85);
+  const contentAudit = auditResumeContent(html, { minScore: Number(opts.minContentScore ?? 85) });
+  const mappedToHr = new Set(['humanizer-inline-bold', 'humanizer-colon-subheading', 'repeated-credential-spam']);
+  for (const cIss of contentAudit.issues) {
+    if (!mappedToHr.has(cIss.id)) {
+      addHr(cIss.id, cIss.severity, `[${cIss.source}] ${cIss.message}`);
+    }
+  }
+
   const atsCriticalCount = atsIssues.filter(i => i.severity === 'critical').length;
   const hrCriticalCount = hrIssues.filter(i => i.severity === 'critical').length;
-  const pass = score >= minScore && atsCriticalCount === 0 && hrCriticalCount === 0;
+  const pass = score >= minScore && contentAudit.pass && atsCriticalCount === 0 && hrCriticalCount === 0;
 
   return {
     pass,
@@ -395,6 +404,13 @@ export function auditResumeHtml(html, opts = {}) {
       grade: gradeFor(score),
       criticalCount: atsCriticalCount,
       issues: atsIssues,
+    },
+    contentAudit: {
+      score: contentAudit.score,
+      grade: contentAudit.grade,
+      aiRiskLevel: contentAudit.aiRiskLevel,
+      pass: contentAudit.pass,
+      issueCount: contentAudit.issues.length,
     },
     hrAudit: {
       criticalCount: hrCriticalCount,
@@ -439,7 +455,7 @@ function main() {
   if (asJson) {
     console.log(JSON.stringify(result, null, 2));
   } else {
-    console.log(`[${result.mode}] ATS Score: ${result.ats.score}/100 (Grade ${result.ats.grade}) | Pass: ${result.pass}`);
+    console.log(`[${result.mode}] ATS Score: ${result.ats.score}/100 (Grade ${result.ats.grade}) | Content/Anti-AI: ${result.contentAudit.score}/100 (${result.contentAudit.aiRiskLevel}) | Pass: ${result.pass}`);
     console.log(`ATS Issues: ${result.ats.issues.length} | HR Issues: ${result.hrAudit.issues.length}`);
     for (const iss of [...result.ats.issues, ...result.hrAudit.issues]) {
       console.log(`  [${iss.severity}] (${iss.id}) ${iss.message}`);
