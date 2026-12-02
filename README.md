@@ -17,15 +17,16 @@
    - 即使用户只给基础信息与几个本地项目，AI 也会 **先出初稿再轻量化补缺**：自动从项目中提炼技能栈，并结合目标岗位草拟面试官喜欢的工程特质供用户确认。
 4. **双模式切换（默认模式 1）**
 
-| 模式 | 适用场景 | 页数与版式 | 风格特征 |
+| 模式 | 适用场景 | 页数与版式 | 风格与定制能力 |
 | --- | --- | --- | --- |
-| **模式 1（默认）：`boss-cn`** | Boss 直聘、工控视觉、嵌入式、制造业研发 | **2–3 页 A4** | 内置 **4 套 ATS 满分风格**（`canva-bw` 极简黑白[默认] / `canva-blue` 蓝白商务 Canva 梯形箭头风 / `navy-exec` 商务深蓝 / `slate-tech` 极客蓝灰），支持 `--custom-css` 注入自定义模板保留全套编辑器，按强弱项动态决定学历/经历置顶或沉底 |
-| **模式 2：`bigtech-us`** | 互联网大厂、外企、规范校招、硅谷风 | **严格 1 页 A4** | `silicon-minimal` 纯文字极简风（Jake's Resume 风格：居中姓名、无证件照、无装饰色块、日期右对齐、XYZ 强量化子弹点、默认去自我评价） |
+| **模式 1（默认）：`boss-cn`** | Boss 直聘、工控视觉、嵌入式、制造业研发 | **2–3 页 A4** | 默认提供极简黑白高密度基线；**若用户打开任意网页模板，Agent 通过真实浏览器 F12 提取元素 1:1 复刻并用 `--custom-css` / `--wrap-html` 自动套上全套编辑器**，按强弱项动态决定学历/经历置顶或沉底 |
+| **模式 2：`bigtech-us`** | 互联网大厂、外企、规范校招、硅谷风 | **严格 1 页 A4** | 硅谷纯文字极简基线（Jake's Resume 风格：居中姓名、无证件照、无装饰色块、日期右对齐、XYZ 强量化子弹点、默认去自我评价） |
 
-5. **一次构建，同步产出 3 份文件**（`scripts/build-resume.mjs`）
-   - `<岗位-姓名>.html`：纯净单栏 ATS-100 静态 HTML（零 `<table>`、零绝对定位、零隐藏字，内置柔和无衬线 `<code>` 胶囊与呼吸感排版）。
-   - `<岗位-姓名>_浏览器直接改字版.html`：Chrome/Edge 打开直接点哪改哪，自带 **风格一键切换、防截断块级 A4 分页模拟器与红虚线、页数临界预警徽标、`A-`/`A+` 缩放微调、行距切换（紧/标/舒）、纯文本防污染粘贴、证件照上传/隐藏开关、一键打印标准多页 A4 PDF（非长截图）**。
+5. **一次构建，或给任意自定义模板一键套壳（`scripts/build-resume.mjs`）**
+   - `<岗位-姓名>.html`：纯净单栏 ATS-100 静态 HTML（零 `<table>`、零绝对定位、零隐藏字）。
+   - `<岗位-姓名>_浏览器直接改字版.html`：Chrome/Edge 打开直接点哪改哪，自带 **防截断块级 A4 分页模拟器与红虚线、页数临界预警徽标、通用 `A-`/`A+` 字号与行距（紧/标/舒）微调、纯文本防污染粘贴、证件照上传/隐藏开关、一键打印标准多页 A4 PDF（非长截图）**。
    - `方案2_逐块复制定稿文本.txt`：可直接复制进 Canva / Word 的纯文本定稿。
+   - **`--wrap-html <custom.html>`**：Agent 在真实浏览器 F12 扣下任意第三方网站模板做出纯净 HTML 后，一条命令即可自动套上上述全套可编辑与打印排版面板。
 5. **任意外部模板视觉美观保障（Visual Polish Gate）**
    - 当用户挑选其他在线简历模板时，Skill 强制 AI 执行「配色克制、行内代码微胶囊化、呼吸留白与等宽对齐、末页填充均衡 ≥60%、逐页 PDF 肉眼审图」六条硬标准，确保任意模板同样美观舒适。
 
@@ -89,9 +90,12 @@ Copy-Item -Path ".\cn-tech-resume-craft\skills\cn-tech-resume-craft" -Destinatio
 # 1. 运行端到端全闭环测试（覆盖双模式构建、双门禁正反打分、PDF 页数校验、零隐私扫描）
 node skills/cn-tech-resume-craft/scripts/test-e2e.mjs
 
-# 2. 模式 1（默认直聘高密度 2-3 页）生成与打分（可选 --style canva-bw|navy-exec|slate-tech）
-node skills/cn-tech-resume-craft/scripts/build-resume.mjs skills/cn-tech-resume-craft/examples/sample-resume.json --mode boss-cn --style navy-exec --out-dir ./dist
+# 2. 模式 1（默认直聘高密度 2-3 页）生成与打分（可选 --custom-css 注入 F12 提取的模板样式）
+node skills/cn-tech-resume-craft/scripts/build-resume.mjs skills/cn-tech-resume-craft/examples/sample-resume.json --mode boss-cn --out-dir ./dist
 node skills/cn-tech-resume-craft/scripts/score-resume.mjs ./dist/机器视觉工程师-林辰.html --mode boss-cn --keywords "C#,WinForm,WPF,VisionPro,Halcon,VisionMaster,Modbus,TCP,PLC,九点标定,亚像素,深度学习,OCR" --json
+
+# 2b. 或给 Agent 通过 F12 复刻的任意自定义纯净 HTML 一键套上可编辑浏览器面板
+node skills/cn-tech-resume-craft/scripts/build-resume.mjs --wrap-html ./dist/custom-template.html --mode boss-cn --out-dir ./dist
 
 # 3. 模式 2（硅谷/大厂 1 页版）生成与打分
 node skills/cn-tech-resume-craft/scripts/build-resume.mjs skills/cn-tech-resume-craft/examples/sample-resume-bigtech.json --mode bigtech-us --out-dir ./dist

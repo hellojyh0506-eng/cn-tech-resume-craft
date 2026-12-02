@@ -1,45 +1,43 @@
 #!/usr/bin/env node
 
 /**
- * build-resume.mjs — Zero-dependency dual-mode Chinese engineering resume builder.
+ * build-resume.mjs — Zero-dependency dual-mode Chinese engineering resume builder & universal editor wrapper.
  *
  * Modes:
- *   boss-cn (default)  — 2–3 page Boss Zhipin / industrial engineering high-density style
- *   bigtech-us         — 1 page Silicon Valley / Big-Tech minimalist text-only style (Jake's Resume inspired)
- *
- * Styles (--style):
- *   canva-bw (default for boss-cn)         — Classic Canva B&W angled-badge style
- *   navy-exec                              — Executive deep-navy left-bar accent style
- *   slate-tech                             — Modern slate-gray band header style
- *   silicon-minimal (default bigtech-us)   — Jake's Resume pure-text minimalist style
+ *   boss-cn (default)  — 2–3 page Boss Zhipin / industrial engineering high-density baseline
+ *   bigtech-us         — 1 page Silicon Valley / Big-Tech minimalist text-only baseline (Jake's Resume inspired)
  *
  * Emits 3 synced deliverables into --out-dir:
  *   1. <baseName>.html                  (pure ATS-100 static single-column HTML)
- *   2. <baseName>_浏览器直接改字版.html   (live Chrome editor with draft save & PDF print)
+ *   2. <baseName>_浏览器直接改字版.html   (live Chrome editor with draft save, photo swap & A4 print guides)
  *   3. 方案2_逐块复制定稿文本.txt         (plain text organized for manual Canva/Word pasting)
  *
+ * Or wrap ANY Agent-replicated custom pure HTML template with the full interactive editor:
+ *   node build-resume.mjs --wrap-html <custom.html> [--mode boss-cn|bigtech-us] [--out-dir <dir>]
+ *
  * Usage:
- *   node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--style canva-bw|navy-exec|slate-tech|silicon-minimal] [--out-dir <dir>]
+ *   node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--custom-css <file.css>] [--out-dir <dir>]
+ *   node build-resume.mjs --wrap-html <custom.html> [--mode boss-cn|bigtech-us] [--out-dir <dir>]
  *   node build-resume.mjs --help
  */
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
+import { basename, dirname, extname, isAbsolute, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const VALID_MODES = new Set(['boss-cn', 'bigtech-us']);
-const VALID_STYLES = new Set(['canva-bw', 'canva-blue', 'navy-exec', 'slate-tech', 'silicon-minimal']);
-const BOSS_STYLES = ['canva-bw', 'canva-blue', 'navy-exec', 'slate-tech'];
 
 function showHelp() {
-  console.log(`Usage: node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--style <style>] [--custom-css <file.css>] [--out-dir <dir>]
+  console.log(`Usage:
+  node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--custom-css <file.css>] [--out-dir <dir>]
+  node build-resume.mjs --wrap-html <custom.html> [--mode boss-cn|bigtech-us] [--out-dir <dir>]
 
 Options:
-  --mode <mode>         boss-cn (default, 2-3p high-density) or bigtech-us (1p Silicon Valley minimalist)
-  --style <style>       canva-bw (default boss-cn), canva-blue, navy-exec, slate-tech, or silicon-minimal (default bigtech-us)
+  --mode <mode>         boss-cn (default, 2-3p high-density) or bigtech-us (1p minimalist)
   --custom-css <file>   Optional CSS override file injected into both pure HTML and interactive editor
-  --out-dir <dir>       Output directory (defaults to input JSON's directory)
+  --wrap-html <file>    Wrap any custom single-column ATS HTML template with the live browser editor
+  --out-dir <dir>       Output directory (defaults to input file's directory)
   -v, --version         Show current skill version
   -h, --help            Show this help message
 `);
@@ -73,32 +71,6 @@ function resolveMode(data, overrideMode) {
     throw new Error(`Invalid mode "${raw}". Expected "boss-cn" or "bigtech-us".`);
   }
   return raw;
-}
-
-function resolveStyle(mode, data, overrideStyle = null) {
-  if (overrideStyle) {
-    if (!VALID_STYLES.has(overrideStyle)) {
-      throw new Error(`Invalid style "${overrideStyle}". Expected one of: ${[...VALID_STYLES].join(', ')}.`);
-    }
-    return overrideStyle;
-  }
-  const themeStyle = data?.theme?.style;
-  if (mode === 'bigtech-us') {
-    if (data?.theme?.mode === 'bigtech-us' && themeStyle) {
-      if (!VALID_STYLES.has(themeStyle)) {
-        throw new Error(`Invalid style "${themeStyle}". Expected one of: ${[...VALID_STYLES].join(', ')}.`);
-      }
-      return themeStyle;
-    }
-    return 'silicon-minimal';
-  }
-  if (themeStyle) {
-    if (!VALID_STYLES.has(themeStyle)) {
-      throw new Error(`Invalid style "${themeStyle}". Expected one of: ${[...VALID_STYLES].join(', ')}.`);
-    }
-    return themeStyle === 'silicon-minimal' ? 'canva-bw' : themeStyle;
-  }
-  return 'canva-bw';
 }
 
 function validateResumeData(data) {
@@ -154,8 +126,7 @@ function resolveCustomCss(data, baseDir = null, customCssOverride = null) {
   return '';
 }
 
-function buildCoreCss(mode, theme = {}, styleOverride = null, customCss = '') {
-  const activeStyle = styleOverride || (mode === 'bigtech-us' ? 'silicon-minimal' : 'canva-bw');
+function buildCoreCss(mode, theme = {}, customCss = '') {
   const customBlock = customCss && customCss.trim()
     ? `\n    /* Custom Template Overrides */\n${customCss}\n`
     : '';
@@ -163,8 +134,8 @@ function buildCoreCss(mode, theme = {}, styleOverride = null, customCss = '') {
   if (mode === 'bigtech-us') {
     const fontSizePt = Number(theme.fontSizePt) > 0 ? Number(theme.fontSizePt) : 8.7;
     const lineHeight = Number(theme.lineHeight) > 0 ? Number(theme.lineHeight) : 1.35;
-    const accent = activeStyle === 'navy-exec' ? '#1e3a5f' : activeStyle === 'slate-tech' ? '#334155' : '#111111';
-    const titleBorder = activeStyle === 'navy-exec' ? '#1e3a5f' : activeStyle === 'slate-tech' ? '#475569' : '#111111';
+    const accent = '#111111';
+    const titleBorder = '#111111';
     return `
     @page {
       size: A4;
@@ -358,22 +329,21 @@ function buildCoreCss(mode, theme = {}, styleOverride = null, customCss = '') {
   const fontSizePt = Number(theme.fontSizePt) > 0 ? Number(theme.fontSizePt) : 9.5;
   const lineHeight = Number(theme.lineHeight) > 0 ? Number(theme.lineHeight) : 1.52;
 
-  let bannerBorder = '2.5px solid #111111';
-  let topBannerCss = `
+  const topBannerCss = `
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
       padding-bottom: 7px;
       border-bottom: 2.5px solid #111111;
       margin-bottom: 11px;`;
-  let nameColor = '#111827';
-  let roleColor = '#1f2937';
-  let ringColor = '#374151';
-  let codeCss = `
+  const nameColor = '#111827';
+  const roleColor = '#1f2937';
+  const ringColor = '#374151';
+  const codeCss = `
       background: #f3f4f6;
       border: 1px solid #e5e7eb;
       color: #1f2937;`;
-  let sectionTitleCss = `
+  const sectionTitleCss = `
       display: flex;
       align-items: flex-end;
       gap: 10px;
@@ -381,7 +351,7 @@ function buildCoreCss(mode, theme = {}, styleOverride = null, customCss = '') {
       margin-bottom: 7.5px;
       break-after: avoid;
       page-break-after: avoid;`;
-  let secBadgeCss = `
+  const secBadgeCss = `
       display: inline-block;
       background: #111111;
       color: #ffffff;
@@ -390,133 +360,11 @@ function buildCoreCss(mode, theme = {}, styleOverride = null, customCss = '') {
       padding: 2.5px 18px 2.5px 9px;
       clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
       letter-spacing: 0.6px;`;
-  let secEnCss = `
+  const secEnCss = `
       font-size: 90%;
       font-weight: 600;
       color: #4b5563;
       padding-bottom: 2px;`;
-
-  if (activeStyle === 'canva-blue') {
-    topBannerCss = `
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      background: #39496a;
-      color: #ffffff;
-      padding: 8px 18px;
-      clip-path: polygon(0 0, 100% 0, 97.5% 100%, 2.5% 100%);
-      margin-bottom: 12px;`;
-    nameColor = '#ffffff';
-    roleColor = '#e2e8f0';
-    ringColor = '#cbd5e1';
-    codeCss = `
-      background: #eff4fb;
-      border: 1px solid #d5e1f2;
-      color: #2b3a55;`;
-    sectionTitleCss = `
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      background: #eef0f4;
-      padding: 3px 16px 3px 0;
-      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
-      margin-bottom: 7.5px;
-      break-after: avoid;
-      page-break-after: avoid;`;
-    secBadgeCss = `
-      display: inline-block;
-      background: #39496a;
-      color: #ffffff;
-      font-size: 1.04em;
-      font-weight: 700;
-      padding: 2px 11px;
-      border-radius: 2px;
-      letter-spacing: 0.6px;`;
-    secEnCss = `
-      font-size: 88%;
-      font-weight: 600;
-      color: #4b5563;
-      padding-bottom: 0;`;
-  } else if (activeStyle === 'navy-exec') {
-    bannerBorder = '2px solid #1e3a5f';
-    topBannerCss = `
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      padding-bottom: 7px;
-      border-bottom: ${bannerBorder};
-      margin-bottom: 11px;`;
-    nameColor = '#0f2942';
-    roleColor = '#1e3a5f';
-    ringColor = '#1e3a5f';
-    codeCss = `
-      background: #eff6ff;
-      border: 1px solid #dbeafe;
-      color: #1e3a5f;`;
-    sectionTitleCss = `
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-      border-bottom: 1.2px solid #cbd5e1;
-      padding-bottom: 3px;
-      margin-bottom: 7.5px;
-      break-after: avoid;
-      page-break-after: avoid;`;
-    secBadgeCss = `
-      display: inline-block;
-      background: transparent;
-      color: #1e3a5f;
-      border-left: 3.5px solid #1e3a5f;
-      padding: 0 0 0 8px;
-      font-size: 1.1em;
-      font-weight: 700;
-      letter-spacing: 0.5px;`;
-    secEnCss = `
-      font-size: 90%;
-      font-weight: 600;
-      color: #64748b;
-      padding-bottom: 0;`;
-  } else if (activeStyle === 'slate-tech') {
-    bannerBorder = '2px solid #334155';
-    topBannerCss = `
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      padding-bottom: 7px;
-      border-bottom: ${bannerBorder};
-      margin-bottom: 11px;`;
-    nameColor = '#0f172a';
-    roleColor = '#334155';
-    ringColor = '#475569';
-    codeCss = `
-      background: #f1f5f9;
-      border: 1px solid #e2e8f0;
-      color: #0f172a;`;
-    sectionTitleCss = `
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      background: #f1f5f9;
-      border-left: 3.5px solid #0f172a;
-      padding: 3px 10px;
-      border-radius: 0 3px 3px 0;
-      margin-bottom: 7.5px;
-      break-after: avoid;
-      page-break-after: avoid;`;
-    secBadgeCss = `
-      display: inline-block;
-      background: transparent;
-      color: #0f172a;
-      font-size: 1.06em;
-      font-weight: 700;
-      padding: 0;
-      letter-spacing: 0.5px;`;
-    secEnCss = `
-      font-size: 90%;
-      font-weight: 600;
-      color: #64748b;
-      padding-bottom: 0;`;
-  }
 
   return `
     @page {
@@ -1003,9 +851,8 @@ ${bodyBlocks.filter(Boolean).join('\n')}
   </div>`;
 }
 
-export function buildPureHtml(data, modeOverride, baseDir = null, styleOverride = null, customCssOverride = null) {
+export function buildPureHtml(data, modeOverride, baseDir = null, customCssOverride = null) {
   const mode = resolveMode(data, modeOverride);
-  const style = resolveStyle(mode, data, styleOverride);
   const customCss = resolveCustomCss(data, baseDir, customCssOverride);
   const title = escapeHtml(data.outputFileName || `${data.name}-简历`);
   return `<!DOCTYPE html>
@@ -1013,7 +860,7 @@ export function buildPureHtml(data, modeOverride, baseDir = null, styleOverride 
 <head>
   <meta charset="UTF-8">
   <title>${title}</title>
-  <style>${buildCoreCss(mode, data.theme, style, customCss)}</style>
+  <style>${buildCoreCss(mode, data.theme, customCss)}</style>
 </head>
 <body>
   ${buildCvBodyHtml(data, mode, false, baseDir)}
@@ -1022,36 +869,25 @@ export function buildPureHtml(data, modeOverride, baseDir = null, styleOverride 
 `;
 }
 
-export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOverride = null, customCssOverride = null) {
-  const mode = resolveMode(data, modeOverride);
-  const style = resolveStyle(mode, data, styleOverride);
-  const customCss = resolveCustomCss(data, baseDir, customCssOverride);
-  const baseName = escapeHtml(data.outputFileName || `${data.name}-简历`);
-  const storageKey = `cn_resume_v4_${mode}_${Buffer.from(baseName).toString('hex').slice(0, 10)}`;
-  const hasPhotoControls = mode !== 'bigtech-us';
-  const showPhotoInit = hasPhotoControls && data?.theme?.showPhoto !== false;
-  const modeLabel = mode === 'bigtech-us' ? '模式2·硅谷大厂1页版' : '模式1·直聘高密度版';
-  const defaultFontPt = Number(data?.theme?.fontSizePt) > 0
-    ? Number(data.theme.fontSizePt)
-    : (mode === 'bigtech-us' ? 8.7 : 9.5);
-  const defaultLineHeight = Number(data?.theme?.lineHeight) > 0
-    ? Number(data.theme.lineHeight)
-    : (mode === 'bigtech-us' ? 1.35 : 1.52);
+function renderEditorShell({
+  baseName,
+  mode,
+  coreCss,
+  interactiveBodyHtml,
+  defaultFontPt,
+  defaultLineHeight,
+  hasPhotoControls,
+  showPhotoInit,
+  padVerticalMm,
+  printableHeightMm,
+  wrapped = false,
+}) {
+  const safeBaseName = escapeHtml(baseName);
+  const storageKey = `cn_resume_v5_${mode}_${Buffer.from(safeBaseName).toString('hex').slice(0, 10)}`;
+  const modeLabel = wrapped
+    ? `自定义模板编辑 · ${mode === 'bigtech-us' ? '大厂1页标准' : '直聘2-3页标准'}`
+    : (mode === 'bigtech-us' ? '模式2·硅谷大厂1页版' : '模式1·直聘高密度版');
   const linePresets = mode === 'bigtech-us' ? [1.28, 1.35, 1.42] : [1.42, 1.52, 1.6];
-  const printableHeightMm = mode === 'bigtech-us' ? 279 : 273;
-  const padVerticalMm = mode === 'bigtech-us' ? 9 : 12;
-
-  const styleMap = mode === 'bigtech-us'
-    ? {}
-    : Object.fromEntries(BOSS_STYLES.map(s => [s, buildCoreCss('boss-cn', data.theme, s, customCss)]));
-  const styleSelectHtml = mode === 'bigtech-us'
-    ? ''
-    : `<select class="ed-select" id="styleSelect" title="切换排版风格">
-        <option value="canva-bw"${style === 'canva-bw' ? ' selected' : ''}>风格：极简黑白</option>
-        <option value="canva-blue"${style === 'canva-blue' ? ' selected' : ''}>风格：蓝白商务(Canva)</option>
-        <option value="navy-exec"${style === 'navy-exec' ? ' selected' : ''}>风格：商务深蓝</option>
-        <option value="slate-tech"${style === 'slate-tech' ? ' selected' : ''}>风格：极客蓝灰</option>
-      </select>`;
 
   const photoControls = hasPhotoControls
     ? `<input type="file" id="photoInput" accept="image/*" style="display: none;">
@@ -1063,8 +899,8 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
-  <title>${baseName}（浏览器直接编辑版）</title>
-  <style id="cv-core-style">${buildCoreCss(mode, data.theme, style, customCss)}</style>
+  <title>${safeBaseName}（浏览器直接编辑版）</title>
+  <style id="cv-core-style">${coreCss}</style>
   <style id="editor-ui-style">
     .editor-bar {
       position: sticky;
@@ -1125,7 +961,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
       flex-wrap: wrap;
     }
 
-    .ed-btn, .ed-select {
+    .ed-btn {
       border: 1px solid #3f3f46;
       background: #27272a;
       color: #ffffff;
@@ -1136,7 +972,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
       font-family: inherit;
     }
 
-    .ed-btn:hover, .ed-select:hover {
+    .ed-btn:hover {
       background: #3f3f46;
     }
 
@@ -1200,7 +1036,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
       outline-offset: 4px;
     }
 
-    .cv-photo-slot, .cv-photo {
+    .cv-photo-slot, .cv-photo, [data-photo-slot] {
       cursor: pointer;
     }
 
@@ -1226,7 +1062,6 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
       <span class="editor-hint">[${modeLabel}] 点文字即改（纯文本粘贴）；打印将自动生成<strong>多页标准 A4 PDF</strong>（非长截图）。</span>
     </div>
     <div class="editor-actions">
-      ${styleSelectHtml}
       ${photoControls}
       <button type="button" class="ed-btn" id="btnFontDec" title="缩小正文字号">A-</button>
       <span class="font-readout" id="fontReadout">${defaultFontPt.toFixed(1)}pt</span>
@@ -1241,30 +1076,26 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 
   <div class="editor-stage" id="editorStage">
     <div class="page-guides" id="pageGuides" aria-hidden="true"></div>
-    ${buildCvBodyHtml(data, mode, true, baseDir)}
+    ${interactiveBodyHtml}
   </div>
 
   <script>
     (function () {
       const MODE = '${mode}';
-      const DEFAULT_STYLE = '${style}';
       const STORAGE_KEY = '${storageKey}';
       const FONT_KEY = STORAGE_KEY + '_fontPt';
       const LINE_KEY = STORAGE_KEY + '_lineHeight';
-      const STYLE_KEY = STORAGE_KEY + '_style';
       const PRINTABLE_MM = ${printableHeightMm};
       const PAD_V_MM = ${padVerticalMm};
       const DEFAULT_FONT_PT = ${defaultFontPt};
       const DEFAULT_LINE_HEIGHT = ${defaultLineHeight};
       const LINE_PRESETS = ${JSON.stringify(linePresets)};
-      const STYLE_MAP = ${JSON.stringify(styleMap).replace(/<\//g, '<\\/')};
 
       const cvRoot = document.getElementById('cvRoot');
       const pageGuides = document.getElementById('pageGuides');
       const pageBadge = document.getElementById('pageBadge');
       const mmRuler = document.getElementById('mmRuler');
       const coreStyle = document.getElementById('cv-core-style');
-      const styleSelect = document.getElementById('styleSelect');
       const photoInput = document.getElementById('photoInput');
       const btnPhoto = document.getElementById('btnPhoto');
       const btnTogglePhoto = document.getElementById('btnTogglePhoto');
@@ -1279,7 +1110,6 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 
       let currentFontPt = DEFAULT_FONT_PT;
       let currentLineHeight = DEFAULT_LINE_HEIGHT;
-      let currentStyle = DEFAULT_STYLE;
       let cachedPhotoHtml = '<div class="cv-photo-slot" id="photoSlot" contenteditable="false" title="点击或用上方按钮替换证件照">一寸证件照<br>点击替换</div>';
 
       function syncLineHeightLabel() {
@@ -1295,12 +1125,24 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
         btnLineHeight.textContent = '行距:' + tag + currentLineHeight.toFixed(2);
       }
 
+      function upsertTypographyOverrides() {
+        const START = '/* @editor-overrides */';
+        const END = '/* /@editor-overrides */';
+        let css = coreStyle.textContent;
+        const sIdx = css.indexOf(START);
+        if (sIdx !== -1) {
+          const eIdx = css.indexOf(END, sIdx);
+          css = eIdx !== -1
+            ? (css.slice(0, sIdx).trimEnd() + css.slice(eIdx + END.length))
+            : css.slice(0, sIdx).trimEnd();
+        }
+        const block = '\\n' + START + '\\nhtml, body, .cv-page { font-size: ' + currentFontPt + 'pt; line-height: ' + currentLineHeight + '; }\\n' + END;
+        coreStyle.textContent = css + block;
+      }
+
       function applyFontSize(pt, persist) {
         currentFontPt = Math.round(pt * 10) / 10;
-        coreStyle.textContent = coreStyle.textContent.replace(
-          /(html,\\s*body\\s*\\{[\\s\\S]*?font-size:\\s*)[\\d.]+pt/i,
-          '$1' + currentFontPt + 'pt'
-        );
+        upsertTypographyOverrides();
         fontReadout.textContent = currentFontPt.toFixed(1) + 'pt';
         if (persist) {
           localStorage.setItem(FONT_KEY, String(currentFontPt));
@@ -1310,10 +1152,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 
       function applyLineHeight(lh, persist) {
         currentLineHeight = Math.round(lh * 100) / 100;
-        coreStyle.textContent = coreStyle.textContent.replace(
-          /(html,\\s*body\\s*\\{[\\s\\S]*?line-height:\\s*)[\\d.]+/i,
-          '$1' + currentLineHeight
-        );
+        upsertTypographyOverrides();
         syncLineHeightLabel();
         if (persist) {
           localStorage.setItem(LINE_KEY, String(currentLineHeight));
@@ -1321,35 +1160,22 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
         updatePaginationGuides();
       }
 
-      function applyStyle(styleName, persist) {
-        if (STYLE_MAP && STYLE_MAP[styleName]) {
-          currentStyle = styleName;
-          coreStyle.textContent = STYLE_MAP[styleName];
-          applyFontSize(currentFontPt, false);
-          applyLineHeight(currentLineHeight, false);
-          if (styleSelect) styleSelect.value = styleName;
-          if (persist) {
-            localStorage.setItem(STYLE_KEY, styleName);
-          }
-          updatePaginationGuides();
-        }
-      }
-
       function collectAtomicPrintBlocks() {
         const units = [];
         const children = Array.from(cvRoot.children);
         for (let i = 0; i < children.length; i++) {
           const el = children[i];
-          if (!el.classList || !el.classList.contains('section')) {
+          const isSection = (el.classList && el.classList.contains('section')) || el.tagName === 'SECTION';
+          if (!isSection) {
             units.push({ startEl: el, endEl: el });
             continue;
           }
-          if (el.classList.contains('exp-block') || el.classList.contains('edu-block')) {
+          if (el.classList && (el.classList.contains('exp-block') || el.classList.contains('edu-block'))) {
             units.push({ startEl: el, endEl: el });
             continue;
           }
-          const titleEl = el.querySelector('.section-title');
-          const cards = Array.from(el.querySelectorAll('.project-card'));
+          const titleEl = el.querySelector('.section-title, h2, h3');
+          const cards = Array.from(el.querySelectorAll('.project-card, article'));
           if (cards.length > 0) {
             units.push({ startEl: titleEl || cards[0], endEl: cards[0] });
             for (let j = 1; j < cards.length; j++) {
@@ -1357,7 +1183,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
             }
             continue;
           }
-          const listItems = Array.from(el.querySelectorAll('ul.clean-list > li'));
+          const listItems = Array.from(el.querySelectorAll('ul > li'));
           if (listItems.length > 0) {
             units.push({ startEl: titleEl || listItems[0], endEl: listItems[0] });
             for (let j = 1; j < listItems.length; j++) {
@@ -1450,34 +1276,37 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
         cvRoot.innerHTML = saved;
       }
 
-      const savedStyle = localStorage.getItem(STYLE_KEY);
-      if (savedStyle && STYLE_MAP && STYLE_MAP[savedStyle]) {
-        applyStyle(savedStyle, false);
-      }
-
       const savedFont = parseFloat(localStorage.getItem(FONT_KEY) || '');
+      const savedLine = parseFloat(localStorage.getItem(LINE_KEY) || '');
       if (Number.isFinite(savedFont) && savedFont >= 7.6 && savedFont <= 11.2) {
-        applyFontSize(savedFont, false);
-      } else {
-        fontReadout.textContent = currentFontPt.toFixed(1) + 'pt';
+        currentFontPt = Math.round(savedFont * 10) / 10;
+      }
+      if (Number.isFinite(savedLine) && savedLine >= 1.2 && savedLine <= 1.8) {
+        currentLineHeight = Math.round(savedLine * 100) / 100;
+      }
+      fontReadout.textContent = currentFontPt.toFixed(1) + 'pt';
+      syncLineHeightLabel();
+      if ((Number.isFinite(savedFont) && savedFont >= 7.6) || (Number.isFinite(savedLine) && savedLine >= 1.2)) {
+        upsertTypographyOverrides();
       }
 
-      const savedLine = parseFloat(localStorage.getItem(LINE_KEY) || '');
-      if (Number.isFinite(savedLine) && savedLine >= 1.2 && savedLine <= 1.8) {
-        applyLineHeight(savedLine, false);
-      } else {
-        syncLineHeightLabel();
+      function findPhotoEl() {
+        return cvRoot.querySelector('#photoSlot, .cv-photo, .cv-photo-slot, [data-photo-slot]');
+      }
+
+      function findPhotoContainer() {
+        return cvRoot.querySelector('.contact-section, .info-grid, header, .header') || cvRoot;
       }
 
       function syncPhotoToggleLabel() {
         if (!btnTogglePhoto) return;
-        const present = Boolean(cvRoot.querySelector('#photoSlot, .cv-photo'));
+        const present = Boolean(findPhotoEl());
         btnTogglePhoto.textContent = present ? '🖼️ 隐藏证件照位' : '🖼️ 显示证件照位';
       }
 
       function bindPhotoClick() {
         if (!photoInput) return;
-        const target = cvRoot.querySelector('#photoSlot, .cv-photo');
+        const target = findPhotoEl();
         if (target) {
           cachedPhotoHtml = target.outerHTML;
           target.addEventListener('click', function () {
@@ -1505,12 +1334,6 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
         }
       });
 
-      if (styleSelect) {
-        styleSelect.addEventListener('change', function (e) {
-          applyStyle(e.target.value, true);
-        });
-      }
-
       if (btnPhoto && photoInput) {
         btnPhoto.addEventListener('click', function () {
           photoInput.click();
@@ -1521,12 +1344,11 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
           if (!file) return;
           const reader = new FileReader();
           reader.onload = function (ev) {
-            let oldEl = cvRoot.querySelector('#photoSlot, .cv-photo');
+            let oldEl = findPhotoEl();
             if (!oldEl) {
-              const contactSec = cvRoot.querySelector('.contact-section');
-              if (!contactSec) return;
+              const container = findPhotoContainer();
               const slot = document.createElement('div');
-              contactSec.appendChild(slot);
+              container.appendChild(slot);
               oldEl = slot;
             }
             const img = document.createElement('img');
@@ -1546,16 +1368,14 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 
       if (btnTogglePhoto) {
         btnTogglePhoto.addEventListener('click', function () {
-          const existing = cvRoot.querySelector('#photoSlot, .cv-photo');
+          const existing = findPhotoEl();
           if (existing) {
             cachedPhotoHtml = existing.outerHTML;
             existing.remove();
           } else {
-            const contactSec = cvRoot.querySelector('.contact-section');
-            if (contactSec) {
-              contactSec.insertAdjacentHTML('beforeend', cachedPhotoHtml);
-              bindPhotoClick();
-            }
+            const container = findPhotoContainer();
+            container.insertAdjacentHTML('beforeend', cachedPhotoHtml);
+            bindPhotoClick();
           }
           syncPhotoToggleLabel();
           localStorage.setItem(STORAGE_KEY, cvRoot.innerHTML);
@@ -1607,7 +1427,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
         clone.querySelectorAll('[contenteditable]').forEach(function (el) {
           el.removeAttribute('contenteditable');
         });
-        const photoEl = clone.querySelector('#photoSlot, .cv-photo, .cv-photo-slot');
+        const photoEl = clone.querySelector('#photoSlot, .cv-photo, .cv-photo-slot, [data-photo-slot]');
         if (photoEl) {
           if (photoEl.id === 'photoSlot') photoEl.removeAttribute('id');
           photoEl.removeAttribute('title');
@@ -1616,7 +1436,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
           }
         }
         const coreCss = coreStyle.textContent;
-        const cleanHtml = '<!DOCTYPE html>\\n<html lang="zh-CN">\\n<head>\\n  <meta charset="UTF-8">\\n  <title>${baseName}</title>\\n  <style>' +
+        const cleanHtml = '<!DOCTYPE html>\\n<html lang="zh-CN">\\n<head>\\n  <meta charset="UTF-8">\\n  <title>${safeBaseName}</title>\\n  <style>' +
           coreCss +
           '</' + 'style>\\n</' + 'head>\\n<body>\\n' +
           clone.outerHTML +
@@ -1625,7 +1445,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = '${baseName}.html';
+        a.download = '${safeBaseName}.html';
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -1636,7 +1456,6 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(FONT_KEY);
         localStorage.removeItem(LINE_KEY);
-        localStorage.removeItem(STYLE_KEY);
         location.reload();
       });
 
@@ -1650,6 +1469,110 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 </body>
 </html>
 `;
+}
+
+export function buildInteractiveHtml(data, modeOverride, baseDir = null, customCssOverride = null) {
+  const mode = resolveMode(data, modeOverride);
+  const customCss = resolveCustomCss(data, baseDir, customCssOverride);
+  const baseName = data.outputFileName || `${data.name}-简历`;
+  const defaultFontPt = Number(data?.theme?.fontSizePt) > 0
+    ? Number(data.theme.fontSizePt)
+    : (mode === 'bigtech-us' ? 8.7 : 9.5);
+  const defaultLineHeight = Number(data?.theme?.lineHeight) > 0
+    ? Number(data.theme.lineHeight)
+    : (mode === 'bigtech-us' ? 1.35 : 1.52);
+  const hasPhotoControls = mode !== 'bigtech-us';
+  const showPhotoInit = hasPhotoControls && data?.theme?.showPhoto !== false;
+  const padVerticalMm = mode === 'bigtech-us' ? 9 : 12;
+  const printableHeightMm = mode === 'bigtech-us' ? 279 : 273;
+
+  return renderEditorShell({
+    baseName,
+    mode,
+    coreCss: buildCoreCss(mode, data.theme, customCss),
+    interactiveBodyHtml: buildCvBodyHtml(data, mode, true, baseDir),
+    defaultFontPt,
+    defaultLineHeight,
+    hasPhotoControls,
+    showPhotoInit,
+    padVerticalMm,
+    printableHeightMm,
+    wrapped: false,
+  });
+}
+
+export function wrapPureHtmlToInteractive(pureHtml, options = {}) {
+  const mode = resolveMode({ theme: { mode: options.mode || 'boss-cn' } }, options.mode);
+  const titleMatch = pureHtml.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const baseName = (options.baseName || (titleMatch ? titleMatch[1].trim() : '') || '个人简历')
+    .replace(/[\\/:*?"<>|]/g, '_');
+
+  let coreCss = [...pureHtml.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gi)]
+    .map(m => m[1])
+    .join('\n')
+    .trim();
+  if (!coreCss) {
+    coreCss = buildCoreCss(mode, {}, '');
+  } else if (!/\.cv-page\b/i.test(coreCss)) {
+    coreCss = `.cv-page { width: 210mm; margin: 16px auto; padding: 12mm 14mm; background: #ffffff; box-shadow: 0 2px 14px rgba(0, 0, 0, 0.08); }\n${coreCss}`;
+  }
+
+  const bodyMatch = pureHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+  let bodyInner = (bodyMatch ? bodyMatch[1] : pureHtml)
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>/gi, '')
+    .trim();
+
+  const cvPageOpenRe = /<div\b([^>]*\bclass\s*=\s*(?:"[^"]*\bcv-page\b[^"]*"|'[^']*\bcv-page\b[^']*')[^>]*)>/i;
+  if (cvPageOpenRe.test(bodyInner)) {
+    bodyInner = bodyInner.replace(cvPageOpenRe, (_full, attrs) => {
+      const cleanedAttrs = attrs
+        .replace(/\s+id\s*=\s*(?:"cvRoot"|'cvRoot')/gi, '')
+        .replace(/\s+contenteditable\s*=\s*(?:"[^"]*"|'[^']*')/gi, '')
+        .replace(/\s+spellcheck\s*=\s*(?:"[^"]*"|'[^']*')/gi, '');
+      return `<div${cleanedAttrs} id="cvRoot" contenteditable="true" spellcheck="false">`;
+    });
+  } else {
+    bodyInner = `<div class="cv-page" id="cvRoot" contenteditable="true" spellcheck="false">\n${bodyInner}\n  </div>`;
+  }
+
+  const fontMatch = coreCss.match(/font-size\s*:\s*([\d.]+)pt/i);
+  const lineMatch = coreCss.match(/line-height\s*:\s*([\d.]+)/i);
+  const pageMarginMatch = coreCss.match(/@page\s*\{[\s\S]*?margin\s*:\s*([\d.]+)mm/i);
+  const defaultFontPt = fontMatch ? Number(fontMatch[1]) : (mode === 'bigtech-us' ? 8.7 : 9.5);
+  const defaultLineHeight = lineMatch ? Number(lineMatch[1]) : (mode === 'bigtech-us' ? 1.35 : 1.52);
+  const padVerticalMm = pageMarginMatch ? Number(pageMarginMatch[1]) : (mode === 'bigtech-us' ? 9 : 12);
+  const printableHeightMm = Math.max(200, Math.round(297 - padVerticalMm * 2 - 2));
+  const hasPhotoControls = mode !== 'bigtech-us';
+  const showPhotoInit = hasPhotoControls && /(?:id\s*=\s*["']?photoSlot|\bcv-photo(?:-slot)?\b|data-photo-slot)/i.test(bodyInner);
+
+  return renderEditorShell({
+    baseName,
+    mode,
+    coreCss,
+    interactiveBodyHtml: bodyInner,
+    defaultFontPt: Number.isFinite(defaultFontPt) && defaultFontPt > 0 ? defaultFontPt : 9.5,
+    defaultLineHeight: Number.isFinite(defaultLineHeight) && defaultLineHeight > 0 ? defaultLineHeight : 1.52,
+    hasPhotoControls,
+    showPhotoInit,
+    padVerticalMm,
+    printableHeightMm,
+    wrapped: true,
+  });
+}
+
+export function wrapHtmlFile(inputHtmlPath, outDir = null, modeOverride = 'boss-cn') {
+  const absInput = resolve(inputHtmlPath);
+  if (!existsSync(absInput)) {
+    throw new Error(`Input HTML file not found: ${absInput}`);
+  }
+  const pureHtml = readFileSync(absInput, 'utf8');
+  const stem = basename(absInput, extname(absInput));
+  const targetDir = outDir ? resolve(outDir) : dirname(absInput);
+  mkdirSync(targetDir, { recursive: true });
+  const editorPath = join(targetDir, `${stem}_浏览器直接改字版.html`);
+  const wrappedHtml = wrapPureHtmlToInteractive(pureHtml, { baseName: stem, mode: modeOverride });
+  writeFileSync(editorPath, wrappedHtml, 'utf8');
+  return { purePath: absInput, editorPath, baseName: stem, mode: modeOverride, wrapped: true };
 }
 
 export function buildPlainText(data, modeOverride) {
@@ -1742,7 +1665,7 @@ export function buildPlainText(data, modeOverride) {
   return lines.join('\n');
 }
 
-export function buildAllFromFile(inputPath, outDir, modeOverride = null, styleOverride = null, customCssOverride = null) {
+export function buildAllFromFile(inputPath, outDir, modeOverride = null, customCssOverride = null) {
   const absInput = resolve(inputPath);
   if (!existsSync(absInput)) {
     throw new Error(`Input file not found: ${absInput}`);
@@ -1750,7 +1673,6 @@ export function buildAllFromFile(inputPath, outDir, modeOverride = null, styleOv
   const data = JSON.parse(readFileSync(absInput, 'utf8'));
   validateResumeData(data);
   const mode = resolveMode(data, modeOverride);
-  const style = resolveStyle(mode, data, styleOverride);
 
   const targetDir = outDir ? resolve(outDir) : dirname(absInput);
   mkdirSync(targetDir, { recursive: true });
@@ -1761,11 +1683,11 @@ export function buildAllFromFile(inputPath, outDir, modeOverride = null, styleOv
   const editorPath = join(targetDir, `${baseName}_浏览器直接改字版.html`);
   const textPath = join(targetDir, '方案2_逐块复制定稿文本.txt');
 
-  writeFileSync(purePath, buildPureHtml(data, mode, baseDir, style, customCssOverride), 'utf8');
-  writeFileSync(editorPath, buildInteractiveHtml(data, mode, baseDir, style, customCssOverride), 'utf8');
+  writeFileSync(purePath, buildPureHtml(data, mode, baseDir, customCssOverride), 'utf8');
+  writeFileSync(editorPath, buildInteractiveHtml(data, mode, baseDir, customCssOverride), 'utf8');
   writeFileSync(textPath, buildPlainText(data, mode), 'utf8');
 
-  return { purePath, editorPath, textPath, baseName, mode, style };
+  return { purePath, editorPath, textPath, baseName, mode };
 }
 
 function main() {
@@ -1781,28 +1703,33 @@ function main() {
     process.exit(0);
   }
   let inputFile = null;
+  let wrapHtmlPath = null;
   let outDir = null;
   let mode = null;
-  let style = null;
   let customCss = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out-dir' && args[i + 1]) {
       outDir = args[++i];
     } else if (args[i] === '--mode' && args[i + 1]) {
       mode = args[++i];
-    } else if (args[i] === '--style' && args[i + 1]) {
-      style = args[++i];
     } else if (args[i] === '--custom-css' && args[i + 1]) {
       customCss = args[++i];
+    } else if (args[i] === '--wrap-html' && args[i + 1]) {
+      wrapHtmlPath = args[++i];
     } else if (!args[i].startsWith('-')) {
       inputFile = args[i];
     }
   }
+  if (wrapHtmlPath) {
+    const res = wrapHtmlFile(wrapHtmlPath, outDir, mode || 'boss-cn');
+    console.log(JSON.stringify({ ok: true, ...res }, null, 2));
+    return;
+  }
   if (!inputFile) {
-    console.error('Error: missing <resume-data.json> argument.');
+    console.error('Error: missing <resume-data.json> or --wrap-html <custom.html> argument.');
     process.exit(1);
   }
-  const res = buildAllFromFile(inputFile, outDir, mode, style, customCss);
+  const res = buildAllFromFile(inputFile, outDir, mode, customCss);
   console.log(JSON.stringify({ ok: true, ...res }, null, 2));
 }
 

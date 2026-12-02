@@ -152,7 +152,6 @@
   ],
   "theme": {
     "mode": "boss-cn",
-    "style": "canva-bw",
     "showPhoto": true,
     "fontSizePt": 9.5,
     "lineHeight": 1.52

@@ -82,7 +82,8 @@ try {
     assert.ok(skillMd.includes('start chrome') && /NEVER launch ANY new Chrome/i.test(skillMd), 'Missing hard-stop ban on launching new/profile-less Chrome/Edge');
     assert.ok(skillMd.includes('必须内联输出') && skillMd.includes('严禁只发一个文件路径或链接'), 'Missing inline copyable prompt requirement');
     assert.ok(skillMd.includes('先干活、再补缺') && skillMd.includes('项目反推专业技能'), 'Missing sparse-input project-driven skill mining & trait drafting rules');
-    assert.ok(/NEVER bypass/i.test(skillMd) && skillMd.includes('--custom-css'), 'Missing never-bypass build-resume / --custom-css rule');
+    assert.ok(/NEVER bypass/i.test(skillMd) && skillMd.includes('--custom-css') && skillMd.includes('--wrap-html'), 'Missing never-bypass / --custom-css / --wrap-html rule');
+    assert.ok(skillMd.includes('evaluate_script') && skillMd.includes('getComputedStyle'), 'Missing F12 DOM/CSS reverse-engineering instructions');
     assert.ok(skillMd.includes('扬长避短') && skillMd.includes('educationPosition'), 'Missing adaptive strengths-first layout rule');
     assert.ok(skillMd.includes('岗位相关性三档斟酌法则'), 'Missing relevance 3-tier rule');
     assert.ok(skillMd.includes('NOT a single long screenshot'), 'Missing non-long-screenshot pagination note');
@@ -158,9 +159,9 @@ try {
     });
   }
 
-  test('3d. Mode 1 editor pagination/controls, working A-/A+ & line-height regexes, & clean export passes 100/100', () => {
+  test('3d. Mode 1 editor pagination/controls, working A-/A+ & line-height overrides, & clean export passes 100/100', () => {
     const editorHtml = readFileSync(builtBoss.editorPath, 'utf8');
-    for (const token of ['id="pageGuides"', 'id="pageBadge"', 'id="styleSelect"', 'id="btnFontDec"', 'id="btnFontInc"', 'id="btnLineHeight"', 'id="btnTogglePhoto"', 'addEventListener(\'paste\'', 'closest(\'a\')']) {
+    for (const token of ['id="pageGuides"', 'id="pageBadge"', 'id="btnFontDec"', 'id="btnFontInc"', 'id="btnLineHeight"', 'id="btnTogglePhoto"', 'addEventListener(\'paste\'', 'closest(\'a\')']) {
       assert.ok(editorHtml.includes(token), `Missing editor capability: ${token}`);
     }
     const pureHtml = readFileSync(builtBoss.purePath, 'utf8');
@@ -169,12 +170,9 @@ try {
     const scriptMatch = editorHtml.match(/<script>([\s\S]*?)<\/script>/i);
     assert.ok(scriptMatch, 'Editor HTML missing <script>');
     const scriptBody = scriptMatch[1];
-    assert.ok(!scriptBody.includes('(html,s*bodys*{'), 'Broken single-escaped font-size regex detected in emitted JS');
+    assert.ok(!scriptBody.includes('(html,s*bodys*{'), 'Broken single-escaped regex detected in emitted JS');
     assert.ok(scriptBody.includes('collectAtomicPrintBlocks') && scriptBody.includes('pageLimit') && scriptBody.includes('breakTops'), 'Missing block-aware print pagination simulator in editor JS');
-
-    const fontReMatch = scriptBody.match(/coreStyle\.textContent\.replace\(\s*(\/[^/]+\/[a-z]*),\s*'\$1'\s*\+\s*currentFontPt/);
-    const lineReMatch = scriptBody.match(/coreStyle\.textContent\.replace\(\s*(\/[^/]+\/[a-z]*),\s*'\$1'\s*\+\s*currentLineHeight/);
-    assert.ok(fontReMatch && lineReMatch, 'Missing font-size or line-height regex in emitted script');
+    assert.ok(scriptBody.includes('upsertTypographyOverrides'), 'Missing upsertTypographyOverrides in editor JS');
 
     const jsPath = join(workTmp, 'editor-boss.js');
     writeFileSync(jsPath, scriptBody, 'utf8');
@@ -184,15 +182,16 @@ try {
     const coreCssMatch = editorHtml.match(/<style id="cv-core-style">([\s\S]*?)<\/style>/i);
     assert.ok(coreCssMatch, 'Missing #cv-core-style');
 
-    // Functional regression check: executing emitted regexes MUST mutate font-size and line-height
-    const fontRe = eval(fontReMatch[1]);
-    const lineRe = eval(lineReMatch[1]);
-    const mutatedFont = coreCssMatch[1].replace(fontRe, '$19.1pt');
-    assert.notEqual(mutatedFont, coreCssMatch[1], 'applyFontSize regex failed to update font-size in #cv-core-style');
-    assert.ok(/html,\s*body\s*\{[\s\S]*?font-size:\s*9\.1pt/i.test(mutatedFont), 'Updated font-size 9.1pt missing after replacement');
-    const mutatedLine = mutatedFont.replace(lineRe, '$11.42');
-    assert.notEqual(mutatedLine, mutatedFont, 'applyLineHeight regex failed to update line-height in #cv-core-style');
-    assert.ok(/html,\s*body\s*\{[\s\S]*?line-height:\s*1\.42/i.test(mutatedLine), 'Updated line-height 1.42 missing after replacement');
+    // Functional regression check: execute emitted upsertTypographyOverrides for A-/A+ & line-height
+    const fnMatch = scriptBody.match(/function upsertTypographyOverrides\(\)\s*\{[\s\S]*?\n\s{6}\}/);
+    assert.ok(fnMatch, 'Could not extract upsertTypographyOverrides function');
+    const coreStyleSim = { textContent: coreCssMatch[1] };
+    const updater = new Function('coreStyle', 'getFont', 'getLine', `${fnMatch[0].replace(/currentFontPt/g, 'getFont()').replace(/currentLineHeight/g, 'getLine()')}; upsertTypographyOverrides();`);
+    updater(coreStyleSim, () => 9.1, () => 1.42);
+    assert.ok(coreStyleSim.textContent.includes('font-size: 9.1pt; line-height: 1.42;'), 'Updated font-size 9.1pt & line-height 1.42 missing');
+    updater(coreStyleSim, () => 8.9, () => 1.48);
+    assert.equal((coreStyleSim.textContent.match(/@editor-overrides/g) || []).length, 2, 'Should replace existing override markers rather than duplicating');
+    assert.ok(coreStyleSim.textContent.includes('font-size: 8.9pt; line-height: 1.48;'), 'Second override update failed');
 
     // Verify clean export sanitization logic strips photoSlot id/title/点击替换
     assert.ok(scriptBody.includes("if (photoEl.id === 'photoSlot') photoEl.removeAttribute('id')"), 'Missing photoSlot id cleanup in clean HTML export');
@@ -206,7 +205,7 @@ try {
       .replace(/\s+contenteditable="false"/gi, '')
       .replace(/\s+id="photoSlot"/gi, '')
       .replace(/\s+title="点击或用上方按钮替换证件照"/gi, '');
-    const simulatedExport = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><style>${coreCssMatch[1]}</style></head><body>${cvCleaned}</body></html>`;
+    const simulatedExport = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><style>${coreStyleSim.textContent}</style></head><body>${cvCleaned}</body></html>`;
     assert.ok(!simulatedExport.includes('id="photoSlot"'), 'Exported pure HTML must not retain id="photoSlot"');
     const res = auditResumeHtml(simulatedExport, { mode: 'boss-cn', minScore: 95 });
     assert.equal(res.ats.score, 100);
@@ -221,29 +220,85 @@ try {
     assert.ok(pdfRes.pages >= 2 && pdfRes.pages <= 3, `Expected 2-3 pages, got ${pdfRes.pages}`);
   });
 
-  test('3f. All boss-cn style presets (canva-bw, canva-blue, navy-exec, slate-tech) pass 100/100 Grade A', () => {
-    for (const styleName of ['canva-bw', 'canva-blue', 'navy-exec', 'slate-tech']) {
-      const styleOut = buildAllFromFile(sampleBoss, join(workTmp, `style-${styleName}`), 'boss-cn', styleName);
-      assert.equal(styleOut.style, styleName);
-      const html = readFileSync(styleOut.purePath, 'utf8');
-      const res = auditResumeHtml(html, {
-        mode: 'boss-cn',
-        keywords: 'C#,WinForm,WPF,VisionPro,Halcon,VisionMaster,Modbus,TCP,PLC,九点标定,亚像素,深度学习,OCR',
-        minScore: 95,
-      });
-      assert.equal(res.ats.score, 100, `[${styleName}] ATS ${res.ats.score}: ${JSON.stringify(res.ats.issues)}`);
-      assert.equal(res.ats.grade, 'A');
-      assert.equal(res.ats.issues.length, 0);
-      assert.equal(res.hrAudit.criticalCount, 0);
-      assert.equal(res.hrAudit.warningCount, 0);
-      if (existsSync(careerOpsAts)) {
-        const proc = spawnSync(process.execPath, [careerOpsAts, styleOut.purePath, '--min-score', '95', '--json'], { encoding: 'utf8' });
-        assert.equal(proc.status, 0, `[${styleName}] career-ops failed: ${proc.stderr || proc.stdout}`);
-        const parsed = JSON.parse(proc.stdout);
-        assert.equal(parsed.score, 100, `[${styleName}] career-ops score ${parsed.score}`);
-        assert.equal(parsed.grade, 'A');
-        assert.equal(parsed.issues.length, 0);
-      }
+  test('3f. Universal --wrap-html wraps arbitrary F12 custom HTML into live editor & passes 100/100 ATS', () => {
+    const customHtml = `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>机器视觉工程师-林辰-F12自定义模板</title>
+  <style>
+    @page { size: A4; margin: 11mm 13mm; }
+    body { font-family: 'Source Han Sans SC', 'Microsoft YaHei', Arial, sans-serif; font-size: 9.4pt; line-height: 1.48; color: #222; }
+    .cv-page { width: 210mm; margin: 0 auto; padding: 11mm 13mm; background: #fff; }
+    .f12-banner { background: #39496a; color: #fff; padding: 8px 16px; clip-path: polygon(0 0, 100% 0, 97% 100%, 3% 100%); margin-bottom: 10px; }
+    .cv-photo-slot { width: 24mm; height: 32mm; border: 1px solid #ccc; }
+  </style>
+</head>
+<body>
+  <div class="cv-page">
+    <div class="f12-banner"><h1>林辰 — 机器视觉工程师</h1></div>
+    <div class="contact-section">
+      <p>手机：138-0013-8000 ｜ 邮箱：<a href="mailto:linchen_dev@163.com">linchen_dev@163.com</a></p>
+      <div class="cv-photo-slot">一寸证件照<br>替换区</div>
+    </div>
+    <section class="section">
+      <h2 class="section-title"><svg width="12" height="12" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="#39496a"/></svg> 核心摘要 Summary</h2>
+      <p>专注 2D 工业视觉测量、定位引导与 C# 上位机系统集成落地。</p>
+    </section>
+    <section class="section">
+      <h2 class="section-title">专业技能 Skills</h2>
+      <ul><li>熟练掌握 VisionPro、Halcon、VisionMaster 与 C# WPF/WinForm 上位机并发开发，完成多光场成像选型、九点标定与 3000 次稳定性压测（99% 检出率，10ms 延时）。</li></ul>
+    </section>
+    <section class="section">
+      <h2 class="section-title">项目经历 Projects</h2>
+      <ul><li>PCB 飞拍引导分拣系统：5MP 全局快门 + 2000 PPR 编码器硬件触发，RSS 误差 0.103mm，节拍 ≥90 pcs/min。</li></ul>
+    </section>
+    <section class="section">
+      <h2 class="section-title">工作经历 Experience</h2>
+      <ul><li>某智能装备公司 ｜ 2024.09–2026.06：负责 3C 金属件与 PCB 飞拍引导系统集成落地，节拍 ≤1.1s，定位精度 ±0.03mm。</li></ul>
+    </section>
+    <section class="section">
+      <h2 class="section-title">教育背景与证书 Education &amp; Certifications</h2>
+      <p>某省属重点理工一本 ｜ 自动化 ｜ 2020.09–2024.06 ｜ CET-6 / C1 驾驶证</p>
+    </section>
+  </div>
+</body>
+</html>`;
+    const customFile = join(workTmp, 'custom-f12.html');
+    const wrapOutDir = join(workTmp, 'out-wrapped');
+    writeFileSync(customFile, customHtml, 'utf8');
+
+    const proc = spawnSync(
+      process.execPath,
+      [join(__dirname, 'build-resume.mjs'), '--wrap-html', customFile, '--mode', 'boss-cn', '--out-dir', wrapOutDir],
+      { encoding: 'utf8' }
+    );
+    assert.equal(proc.status, 0, `--wrap-html failed: ${proc.stderr}`);
+    const wrappedMeta = JSON.parse(proc.stdout);
+    assert.equal(wrappedMeta.wrapped, true);
+    const wrappedHtml = readFileSync(wrappedMeta.editorPath, 'utf8');
+
+    // Preserves custom template visual elements + adds full editor controls
+    assert.ok(wrappedHtml.includes('f12-banner') && wrappedHtml.includes('#39496a') && wrappedHtml.includes('<svg'), 'Custom CSS/SVG lost during --wrap-html');
+    for (const tok of ['id="cvRoot" contenteditable="true"', 'id="btnPhoto"', 'id="btnTogglePhoto"', 'id="btnFontDec"', 'id="btnFontInc"', 'id="btnLineHeight"', 'collectAtomicPrintBlocks', 'upsertTypographyOverrides']) {
+      assert.ok(wrappedHtml.includes(tok), `Wrapped editor missing ${tok}`);
+    }
+
+    const wScript = wrappedHtml.match(/<script>([\s\S]*?)<\/script>/i);
+    assert.ok(wScript);
+    const wJsPath = join(workTmp, 'editor-wrapped.js');
+    writeFileSync(wJsPath, wScript[1], 'utf8');
+    const wChk = spawnSync(process.execPath, ['--check', wJsPath], { encoding: 'utf8' });
+    assert.equal(wChk.status, 0, `Wrapped editor JS syntax error: ${wChk.stderr}`);
+
+    // Pure input passes 100/100 on score-resume + career-ops
+    const pureAudit = auditResumeHtml(customHtml, { mode: 'boss-cn', minScore: 95 });
+    assert.equal(pureAudit.ats.score, 100, `Wrapped source ATS ${pureAudit.ats.score}: ${JSON.stringify(pureAudit.ats.issues)}`);
+    if (existsSync(careerOpsAts)) {
+      const cProc = spawnSync(process.execPath, [careerOpsAts, customFile, '--min-score', '95', '--json'], { encoding: 'utf8' });
+      assert.equal(cProc.status, 0, `career-ops failed on custom HTML: ${cProc.stderr || cProc.stdout}`);
+      const cParsed = JSON.parse(cProc.stdout);
+      assert.equal(cParsed.score, 100);
     }
   });
 
@@ -254,7 +309,6 @@ try {
     const adaptiveData = JSON.parse(readFileSync(sampleBoss, 'utf8'));
     adaptiveData.theme = {
       ...(adaptiveData.theme || {}),
-      style: 'canva-blue',
       educationPosition: 'top',
       experiencePosition: 'top',
       experienceTitle: '工作经历',
@@ -325,16 +379,17 @@ try {
     });
   }
 
-  test('4d. Mode 2 PDF exports cleanly as EXACTLY 1 A4 page & font-size regex works', () => {
+  test('4d. Mode 2 PDF exports cleanly as EXACTLY 1 A4 page & typography override works', () => {
     const editorHtml = readFileSync(builtBigTech.editorPath, 'utf8');
     const scriptMatch = editorHtml.match(/<script>([\s\S]*?)<\/script>/i);
     const coreCssMatch = editorHtml.match(/<style id="cv-core-style">([\s\S]*?)<\/style>/i);
     assert.ok(scriptMatch && coreCssMatch);
-    const fontReMatch = scriptMatch[1].match(/coreStyle\.textContent\.replace\(\s*(\/[^/]+\/[a-z]*),\s*'\$1'\s*\+\s*currentFontPt/);
-    assert.ok(fontReMatch);
-    const fontRe = eval(fontReMatch[1]);
-    const mutated = coreCssMatch[1].replace(fontRe, '$18.4pt');
-    assert.ok(/html,\s*body\s*\{[\s\S]*?font-size:\s*8\.4pt/i.test(mutated), 'Mode 2 applyFontSize regex failed');
+    const fnMatch = scriptMatch[1].match(/function upsertTypographyOverrides\(\)\s*\{[\s\S]*?\n\s{6}\}/);
+    assert.ok(fnMatch);
+    const coreStyleSim = { textContent: coreCssMatch[1] };
+    const updater = new Function('coreStyle', 'getFont', 'getLine', `${fnMatch[0].replace(/currentFontPt/g, 'getFont()').replace(/currentLineHeight/g, 'getLine()')}; upsertTypographyOverrides();`);
+    updater(coreStyleSim, () => 8.4, () => 1.32);
+    assert.ok(coreStyleSim.textContent.includes('font-size: 8.4pt; line-height: 1.32;'), 'Mode 2 typography override failed');
 
     const outPdf = join(workTmp, 'bigtech-out.pdf');
     const pdfRes = exportPdf(builtBigTech.purePath, outPdf);
@@ -344,7 +399,7 @@ try {
   });
 
   // 5. Negative RED tests
-  test('5a. build-resume.mjs rejects invalid JSON, invalid mode, & invalid style with non-zero exit', () => {
+  test('5a. build-resume.mjs rejects invalid JSON, invalid mode, & missing --wrap-html file with non-zero exit', () => {
     const badJsonPath = join(workTmp, 'bad.json');
     writeFileSync(badJsonPath, '{"name": ""}', 'utf8');
     const r1 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), badJsonPath], { encoding: 'utf8' });
@@ -353,7 +408,7 @@ try {
     const r2 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), sampleBoss, '--mode', 'unknown'], { encoding: 'utf8' });
     assert.notEqual(r2.status, 0);
 
-    const r3 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), sampleBoss, '--style', 'unknown-style'], { encoding: 'utf8' });
+    const r3 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), '--wrap-html', join(workTmp, 'nonexistent.html')], { encoding: 'utf8' });
     assert.notEqual(r3.status, 0);
   });
 

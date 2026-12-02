@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.5.0 (2026-12-02)
+
+### Template-Agnostic Agent Architecture
+- **Removed hardcoded theme bloat (`canva-blue` / `navy-exec` / `slate-tech`)**: Keeps only two clean market baselines (`boss-cn` and `bigtech-us`) instead of maintaining an endless catalog of built-in skins.
+- **Universal `--wrap-html <custom.html>` editor engine**: Any custom single-column ATS HTML template an Agent reverse-engineers from F12 DOM/CSS inspection (`evaluate_script` + `getComputedStyle`) can be wrapped into a full live Chrome editor (click-to-edit, ID photo upload/toggle, universal `@editor-overrides` `A-`/`A+` & line-height adjustments, block-aware A4 pagination guides, and clean ATS HTML export).
+- **F12 Visual DNA Extraction Protocol (`SKILL.md` Stage 3 & Stage 4)**: Guides Agents to extract canvas geometry, color tokens, typography scale, SVG/border shapes, and photo framing directly from the user's running browser template and deliver through `--custom-css` or `--wrap-html`.
+
 ## v1.4.0 (2026-12-02)
 
 ### Accuracy, Template Fidelity & Adaptive Strategy
