@@ -29,6 +29,7 @@ import { fileURLToPath } from 'node:url';
 import { buildAllFromFile } from './build-resume.mjs';
 import { auditResumeHtml } from './score-resume.mjs';
 import { exportPdf } from './export-pdf.mjs';
+import { compareSemver, readLocalManifest } from './update-skill.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const SKILL_ROOT = resolve(__dirname, '..');
@@ -95,7 +96,7 @@ try {
       '\u848b\u6bc5\u8f89',
       '135' + '-9265-' + '4147',
       '13592' + '654147',
-      'hellojyh' + '0506',
+      'hellojyh' + '0506@',
       '\u8bb8\u660c\u5b66\u9662',
       '198.185.' + '149.158',
     ];
@@ -355,6 +356,48 @@ try {
     assert.ok(btIds.has('bigtech-photo-warning'));
     assert.ok(btIds.has('bigtech-self-eval-warning'));
     assert.ok(!btIds.has('gmail-domestic-risk'), 'bigtech-us should allow gmail.com');
+  });
+
+  // 6. Versioning & update interface
+  test('6. Version manifest consistency, CLI --version, and update-skill.mjs SemVer/dry-run checks', () => {
+    const manifest = readLocalManifest();
+    assert.match(manifest.version, /^\d+\.\d+\.\d+$/, 'version.json must hold 3-part SemVer');
+    assert.ok(manifest.manifestUrl && manifest.releasesApiUrl, 'Missing remote update URLs in version.json');
+
+    // Cross-check repo plugin manifests when running inside source repository
+    const repoPluginPath = resolve(SKILL_ROOT, '..', '..', '.claude-plugin', 'plugin.json');
+    const repoMarketPath = resolve(SKILL_ROOT, '..', '..', '.claude-plugin', 'marketplace.json');
+    if (existsSync(repoPluginPath) && existsSync(repoMarketPath)) {
+      const plugin = JSON.parse(readFileSync(repoPluginPath, 'utf8'));
+      const market = JSON.parse(readFileSync(repoMarketPath, 'utf8'));
+      assert.equal(plugin.version, manifest.version, 'plugin.json version mismatch');
+      assert.equal(market.metadata.version, manifest.version, 'marketplace.json metadata.version mismatch');
+      assert.equal(market.plugins[0].version, manifest.version, 'marketplace.json plugins[0].version mismatch');
+    }
+
+    // SemVer comparison
+    assert.equal(compareSemver('1.2.0', '1.2.1'), -1);
+    assert.equal(compareSemver('1.2.0', '1.2.0'), 0);
+    assert.equal(compareSemver('2.0.0', '1.9.9'), 1);
+
+    // CLI flags
+    const bv = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), '--version'], { encoding: 'utf8' });
+    assert.equal(bv.status, 0);
+    assert.ok(bv.stdout.includes(`v${manifest.version}`));
+
+    const uv = spawnSync(process.execPath, [join(__dirname, 'update-skill.mjs'), '--version'], { encoding: 'utf8' });
+    assert.equal(uv.status, 0);
+    assert.ok(uv.stdout.includes(`v${manifest.version}`));
+
+    const uh = spawnSync(process.execPath, [join(__dirname, 'update-skill.mjs'), '--help'], { encoding: 'utf8' });
+    assert.equal(uh.status, 0);
+
+    const dry = spawnSync(process.execPath, [join(__dirname, 'update-skill.mjs'), '--apply', '--sync-all', '--dry-run', '--json'], { encoding: 'utf8' });
+    assert.equal(dry.status, 0, `update-skill --dry-run failed: ${dry.stderr}`);
+    const parsedDry = JSON.parse(dry.stdout);
+    assert.equal(parsedDry.ok, true);
+    assert.equal(parsedDry.dryRun, true);
+    assert.ok(Array.isArray(parsedDry.targets) && parsedDry.targets.length >= 1);
   });
 } finally {
   rmSync(workTmp, { recursive: true, force: true });

@@ -1,0 +1,10 @@
+{
+  "name": "cn-tech-resume-craft",
+  "version": "1.2.0",
+  "repo": "hellojyh0506-eng/cn-tech-resume-craft",
+  "branch": "main",
+  "updatedAt": "2026-12-02",
+  "manifestUrl": "https://raw.githubusercontent.com/hellojyh0506-eng/cn-tech-resume-craft/main/skills/cn-tech-resume-craft/version.json",
+  "releasesApiUrl": "https://api.github.com/repos/hellojyh0506-eng/cn-tech-resume-craft/releases/latest",
+  "changelogUrl": "https://github.com/hellojyh0506-eng/cn-tech-resume-craft/blob/main/CHANGELOG.md"
+}

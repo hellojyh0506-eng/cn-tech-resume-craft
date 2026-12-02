@@ -35,11 +35,15 @@ cn-tech-resume-craft/
 ├── .claude-plugin/
 │   ├── plugin.json
 │   └── marketplace.json
+├── CHANGELOG.md
 ├── README.md
 ├── LICENSE
+├── scripts/
+│   └── release.mjs                   # 维护者一键升级版本号 + E2E 门禁 + 同步本机技能目录
 └── skills/
     └── cn-tech-resume-craft/
         ├── SKILL.md
+        ├── version.json              # 版本清单与 GitHub 远端更新源
         ├── references/
         │   ├── memory-extraction-prompt.md
         │   ├── cn-resume-rules.md
@@ -51,6 +55,7 @@ cn-tech-resume-craft/
             ├── build-resume.mjs            # 双模式生成 3 份同步文件
             ├── score-resume.mjs            # 离线 ATS + 模式化 HR 红线双门禁打分
             ├── export-pdf.mjs              # 本机 Chrome/Edge 导出矢量 A4 PDF
+            ├── update-skill.mjs            # 零依赖在线检查与一键更新脚本
             └── test-e2e.mjs                # 端到端全闭环测试
 ```
 
@@ -92,6 +97,42 @@ node skills/cn-tech-resume-craft/scripts/score-resume.mjs ./dist/机器视觉研
 # 4. 导出 A4 PDF
 node skills/cn-tech-resume-craft/scripts/export-pdf.mjs ./dist/机器视觉研发工程师-林辰-大厂一页版.html ./dist/bigtech.pdf
 ```
+
+---
+
+## 在线检查与一键更新（更新接口）
+
+### 给已安装用户：检查并升级到最新版
+
+```bash
+# 查看当前本地版本
+node skills/cn-tech-resume-craft/scripts/update-skill.mjs --version
+
+# 检查 GitHub 远端是否有新版本（优先读取 version.json，失败自动回退 GitHub Releases API）
+node skills/cn-tech-resume-craft/scripts/update-skill.mjs --check
+
+# 一键拉取最新版并同步更新当前目录 + ~/.gemini/config/skills + ~/.agents/skills（带失败自动回滚）
+node skills/cn-tech-resume-craft/scripts/update-skill.mjs --apply --sync-all
+```
+
+### 给维护者：后续改版与发版流程
+
+```bash
+# 1. 一键同步更新 version.json / plugin.json / marketplace.json + 跑全套 E2E 门禁 + 同步本机双目录
+node scripts/release.mjs --bump 1.3.0 --sync
+
+# 2. 补齐 CHANGELOG.md 后推送并发布 GitHub Release
+git add -A && git commit -m "chore(release): v1.3.0"
+git tag -a v1.3.0 -m "Release v1.3.0"
+git push origin main --tags
+gh release create v1.3.0 --repo hellojyh0506-eng/cn-tech-resume-craft --title "v1.3.0" --notes-file CHANGELOG.md
+```
+
+### 后续功能扩展入口
+
+* **新增简历视觉模板风格**：在 `skills/cn-tech-resume-craft/scripts/build-resume.mjs` 的 `VALID_STYLES` 与 `buildCoreCss()` 追加单栏风格预设；
+* **新增 HR 排雷 / ATS 规则**：在 `skills/cn-tech-resume-craft/scripts/score-resume.mjs` 的 `auditResumeHtml()` 中追加规则条目并在 `test-e2e.mjs` 补正反用例；
+* **版本清单元数据**：`skills/cn-tech-resume-craft/version.json` 与 GitHub Releases 共同作为客户端无依赖更新检测接口。
 
 ---
 

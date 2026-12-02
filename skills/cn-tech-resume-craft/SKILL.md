@@ -100,3 +100,7 @@ If the user already has Canva, 五百丁, 乔布简历, or an online resume edit
 | Launching blank headless/incognito browser on user's Canva tab | Attach to running real browser via CDP or ask user for 1–2 screenshots |
 | Mode 2 (`bigtech-us`) including ID photo, black badges, or >1 page | Use `--mode bigtech-us`, omit photo & self-eval, tighten to top 3–4 XYZ projects |
 | Mode 1 (`boss-cn`) exposing age, `期望薪资`, or `@gmail.com` | Remove age & salary; use QQ/163/126 email; move non-985 Education to bottom |
+
+## Updating
+
+Check for upstream releases from any installed copy with `node scripts/update-skill.mjs --check`, and apply updates across all local skill directories with `node scripts/update-skill.mjs --apply --sync-all`.

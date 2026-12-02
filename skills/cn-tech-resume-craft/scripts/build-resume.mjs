@@ -25,8 +25,9 @@
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, extname, isAbsolute, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+const __dirname = dirname(fileURLToPath(import.meta.url));
 const VALID_MODES = new Set(['boss-cn', 'bigtech-us']);
 const VALID_STYLES = new Set(['canva-bw', 'navy-exec', 'slate-tech', 'silicon-minimal']);
 const BOSS_STYLES = ['canva-bw', 'navy-exec', 'slate-tech'];
@@ -38,6 +39,7 @@ Options:
   --mode <mode>     boss-cn (default, 2-3p high-density) or bigtech-us (1p Silicon Valley minimalist)
   --style <style>   canva-bw (default boss-cn), navy-exec, slate-tech, or silicon-minimal (default bigtech-us)
   --out-dir <dir>   Output directory (defaults to input JSON's directory)
+  -v, --version     Show current skill version
   -h, --help        Show this help message
 `);
 }
@@ -1597,6 +1599,12 @@ export function buildAllFromFile(inputPath, outDir, modeOverride = null, styleOv
 
 function main() {
   const args = process.argv.slice(2);
+  if (args.includes('-v') || args.includes('--version')) {
+    const manifestPath = resolve(__dirname, '..', 'version.json');
+    const manifest = existsSync(manifestPath) ? JSON.parse(readFileSync(manifestPath, 'utf8')) : { name: 'cn-tech-resume-craft', version: '0.0.0' };
+    console.log(`${manifest.name} v${manifest.version}`);
+    process.exit(0);
+  }
   if (args.length === 0 || args.includes('-h') || args.includes('--help')) {
     showHelp();
     process.exit(0);
