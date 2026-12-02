@@ -82,6 +82,8 @@ try {
     assert.ok(skillMd.includes('start chrome') && /NEVER launch ANY new Chrome/i.test(skillMd), 'Missing hard-stop ban on launching new/profile-less Chrome/Edge');
     assert.ok(skillMd.includes('必须内联输出') && skillMd.includes('严禁只发一个文件路径或链接'), 'Missing inline copyable prompt requirement');
     assert.ok(skillMd.includes('先干活、再补缺') && skillMd.includes('项目反推专业技能'), 'Missing sparse-input project-driven skill mining & trait drafting rules');
+    assert.ok(/NEVER bypass/i.test(skillMd) && skillMd.includes('--custom-css'), 'Missing never-bypass build-resume / --custom-css rule');
+    assert.ok(skillMd.includes('扬长避短') && skillMd.includes('educationPosition'), 'Missing adaptive strengths-first layout rule');
     assert.ok(skillMd.includes('岗位相关性三档斟酌法则'), 'Missing relevance 3-tier rule');
     assert.ok(skillMd.includes('NOT a single long screenshot'), 'Missing non-long-screenshot pagination note');
 
@@ -168,6 +170,7 @@ try {
     assert.ok(scriptMatch, 'Editor HTML missing <script>');
     const scriptBody = scriptMatch[1];
     assert.ok(!scriptBody.includes('(html,s*bodys*{'), 'Broken single-escaped font-size regex detected in emitted JS');
+    assert.ok(scriptBody.includes('collectAtomicPrintBlocks') && scriptBody.includes('pageLimit') && scriptBody.includes('breakTops'), 'Missing block-aware print pagination simulator in editor JS');
 
     const fontReMatch = scriptBody.match(/coreStyle\.textContent\.replace\(\s*(\/[^/]+\/[a-z]*),\s*'\$1'\s*\+\s*currentFontPt/);
     const lineReMatch = scriptBody.match(/coreStyle\.textContent\.replace\(\s*(\/[^/]+\/[a-z]*),\s*'\$1'\s*\+\s*currentLineHeight/);
@@ -218,8 +221,8 @@ try {
     assert.ok(pdfRes.pages >= 2 && pdfRes.pages <= 3, `Expected 2-3 pages, got ${pdfRes.pages}`);
   });
 
-  test('3f. All boss-cn style presets (canva-bw, navy-exec, slate-tech) pass 100/100 Grade A', () => {
-    for (const styleName of ['canva-bw', 'navy-exec', 'slate-tech']) {
+  test('3f. All boss-cn style presets (canva-bw, canva-blue, navy-exec, slate-tech) pass 100/100 Grade A', () => {
+    for (const styleName of ['canva-bw', 'canva-blue', 'navy-exec', 'slate-tech']) {
       const styleOut = buildAllFromFile(sampleBoss, join(workTmp, `style-${styleName}`), 'boss-cn', styleName);
       assert.equal(styleOut.style, styleName);
       const html = readFileSync(styleOut.purePath, 'utf8');
@@ -242,6 +245,40 @@ try {
         assert.equal(parsed.issues.length, 0);
       }
     }
+  });
+
+  test('3g. --custom-css injects into pure & editor HTML, and educationPosition/experiencePosition top ordering works', () => {
+    const customCssPath = join(workTmp, 'custom-override.css');
+    writeFileSync(customCssPath, '/* CUSTOM-MARKER */ .cv-name { letter-spacing: 3px; }', 'utf8');
+
+    const adaptiveData = JSON.parse(readFileSync(sampleBoss, 'utf8'));
+    adaptiveData.theme = {
+      ...(adaptiveData.theme || {}),
+      style: 'canva-blue',
+      educationPosition: 'top',
+      experiencePosition: 'top',
+      experienceTitle: '工作经历',
+    };
+    const adaptiveJsonPath = join(workTmp, 'adaptive.json');
+    writeFileSync(adaptiveJsonPath, JSON.stringify(adaptiveData, null, 2), 'utf8');
+
+    const outDir = join(workTmp, 'out-custom');
+    const customProc = spawnSync(
+      process.execPath,
+      [join(__dirname, 'build-resume.mjs'), adaptiveJsonPath, '--custom-css', customCssPath, '--out-dir', outDir],
+      { encoding: 'utf8' }
+    );
+    assert.equal(customProc.status, 0, `build-resume --custom-css failed: ${customProc.stderr}`);
+    const built = JSON.parse(customProc.stdout);
+    const pureHtml = readFileSync(built.purePath, 'utf8');
+    const editorHtml = readFileSync(built.editorPath, 'utf8');
+    assert.ok(pureHtml.includes('CUSTOM-MARKER'), 'Custom CSS missing from pure HTML');
+    assert.ok(editorHtml.includes('CUSTOM-MARKER'), 'Custom CSS missing from interactive editor HTML');
+
+    const eduIdx = pureHtml.indexOf('教育背景与荣誉资质');
+    const expIdx = pureHtml.indexOf('工作经历');
+    const projIdx = pureHtml.indexOf('项目经历');
+    assert.ok(eduIdx > 0 && expIdx > eduIdx && projIdx > expIdx, `Expected Education (${eduIdx}) -> Work Experience (${expIdx}) -> Projects (${projIdx})`);
   });
 
   // 4. Mode 2 (bigtech-us) full closed loop

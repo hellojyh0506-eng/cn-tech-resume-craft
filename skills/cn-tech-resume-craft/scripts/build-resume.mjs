@@ -29,18 +29,19 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const VALID_MODES = new Set(['boss-cn', 'bigtech-us']);
-const VALID_STYLES = new Set(['canva-bw', 'navy-exec', 'slate-tech', 'silicon-minimal']);
-const BOSS_STYLES = ['canva-bw', 'navy-exec', 'slate-tech'];
+const VALID_STYLES = new Set(['canva-bw', 'canva-blue', 'navy-exec', 'slate-tech', 'silicon-minimal']);
+const BOSS_STYLES = ['canva-bw', 'canva-blue', 'navy-exec', 'slate-tech'];
 
 function showHelp() {
-  console.log(`Usage: node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--style <style>] [--out-dir <dir>]
+  console.log(`Usage: node build-resume.mjs <resume-data.json> [--mode boss-cn|bigtech-us] [--style <style>] [--custom-css <file.css>] [--out-dir <dir>]
 
 Options:
-  --mode <mode>     boss-cn (default, 2-3p high-density) or bigtech-us (1p Silicon Valley minimalist)
-  --style <style>   canva-bw (default boss-cn), navy-exec, slate-tech, or silicon-minimal (default bigtech-us)
-  --out-dir <dir>   Output directory (defaults to input JSON's directory)
-  -v, --version     Show current skill version
-  -h, --help        Show this help message
+  --mode <mode>         boss-cn (default, 2-3p high-density) or bigtech-us (1p Silicon Valley minimalist)
+  --style <style>       canva-bw (default boss-cn), canva-blue, navy-exec, slate-tech, or silicon-minimal (default bigtech-us)
+  --custom-css <file>   Optional CSS override file injected into both pure HTML and interactive editor
+  --out-dir <dir>       Output directory (defaults to input JSON's directory)
+  -v, --version         Show current skill version
+  -h, --help            Show this help message
 `);
 }
 
@@ -128,8 +129,36 @@ function validateResumeData(data) {
   }
 }
 
-function buildCoreCss(mode, theme = {}, styleOverride = null) {
+function resolveCustomCss(data, baseDir = null, customCssOverride = null) {
+  if (typeof customCssOverride === 'string' && customCssOverride.trim()) {
+    const rawPath = customCssOverride.trim();
+    const resolved = isAbsolute(rawPath) ? rawPath : resolve(baseDir || process.cwd(), rawPath);
+    if (existsSync(resolved)) {
+      return readFileSync(resolved, 'utf8');
+    }
+    if (existsSync(resolve(rawPath))) {
+      return readFileSync(resolve(rawPath), 'utf8');
+    }
+    throw new Error(`Custom CSS file not found: ${rawPath}`);
+  }
+  const themePath = data?.theme?.customCssPath;
+  if (typeof themePath === 'string' && themePath.trim()) {
+    const resolved = isAbsolute(themePath.trim())
+      ? themePath.trim()
+      : resolve(baseDir || process.cwd(), themePath.trim());
+    if (!existsSync(resolved)) {
+      throw new Error(`theme.customCssPath file not found: ${resolved}`);
+    }
+    return readFileSync(resolved, 'utf8');
+  }
+  return '';
+}
+
+function buildCoreCss(mode, theme = {}, styleOverride = null, customCss = '') {
   const activeStyle = styleOverride || (mode === 'bigtech-us' ? 'silicon-minimal' : 'canva-bw');
+  const customBlock = customCss && customCss.trim()
+    ? `\n    /* Custom Template Overrides */\n${customCss}\n`
+    : '';
 
   if (mode === 'bigtech-us') {
     const fontSizePt = Number(theme.fontSizePt) > 0 ? Number(theme.fontSizePt) : 8.7;
@@ -322,7 +351,7 @@ function buildCoreCss(mode, theme = {}, styleOverride = null) {
         padding: 0;
         box-shadow: none;
       }
-    }
+    }${customBlock}
     `;
   }
 
@@ -330,6 +359,13 @@ function buildCoreCss(mode, theme = {}, styleOverride = null) {
   const lineHeight = Number(theme.lineHeight) > 0 ? Number(theme.lineHeight) : 1.52;
 
   let bannerBorder = '2.5px solid #111111';
+  let topBannerCss = `
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 7px;
+      border-bottom: 2.5px solid #111111;
+      margin-bottom: 11px;`;
   let nameColor = '#111827';
   let roleColor = '#1f2937';
   let ringColor = '#374151';
@@ -360,8 +396,56 @@ function buildCoreCss(mode, theme = {}, styleOverride = null) {
       color: #4b5563;
       padding-bottom: 2px;`;
 
-  if (activeStyle === 'navy-exec') {
+  if (activeStyle === 'canva-blue') {
+    topBannerCss = `
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #39496a;
+      color: #ffffff;
+      padding: 8px 18px;
+      clip-path: polygon(0 0, 100% 0, 97.5% 100%, 2.5% 100%);
+      margin-bottom: 12px;`;
+    nameColor = '#ffffff';
+    roleColor = '#e2e8f0';
+    ringColor = '#cbd5e1';
+    codeCss = `
+      background: #eff4fb;
+      border: 1px solid #d5e1f2;
+      color: #2b3a55;`;
+    sectionTitleCss = `
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #eef0f4;
+      padding: 3px 16px 3px 0;
+      clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 50%, calc(100% - 10px) 100%, 0 100%);
+      margin-bottom: 7.5px;
+      break-after: avoid;
+      page-break-after: avoid;`;
+    secBadgeCss = `
+      display: inline-block;
+      background: #39496a;
+      color: #ffffff;
+      font-size: 1.04em;
+      font-weight: 700;
+      padding: 2px 11px;
+      border-radius: 2px;
+      letter-spacing: 0.6px;`;
+    secEnCss = `
+      font-size: 88%;
+      font-weight: 600;
+      color: #4b5563;
+      padding-bottom: 0;`;
+  } else if (activeStyle === 'navy-exec') {
     bannerBorder = '2px solid #1e3a5f';
+    topBannerCss = `
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 7px;
+      border-bottom: ${bannerBorder};
+      margin-bottom: 11px;`;
     nameColor = '#0f2942';
     roleColor = '#1e3a5f';
     ringColor = '#1e3a5f';
@@ -394,6 +478,13 @@ function buildCoreCss(mode, theme = {}, styleOverride = null) {
       padding-bottom: 0;`;
   } else if (activeStyle === 'slate-tech') {
     bannerBorder = '2px solid #334155';
+    topBannerCss = `
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-bottom: 7px;
+      border-bottom: ${bannerBorder};
+      margin-bottom: 11px;`;
     nameColor = '#0f172a';
     roleColor = '#334155';
     ringColor = '#475569';
@@ -465,13 +556,7 @@ function buildCoreCss(mode, theme = {}, styleOverride = null) {
       padding: 0 3.5px;${codeCss}
     }
 
-    .top-banner {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      padding-bottom: 7px;
-      border-bottom: ${bannerBorder};
-      margin-bottom: 11px;
+    .top-banner {${topBannerCss}
     }
 
     .top-left {
@@ -695,7 +780,7 @@ function buildCoreCss(mode, theme = {}, styleOverride = null) {
         padding: 0;
         box-shadow: none;
       }
-    }
+    }${customBlock}
   `;
 }
 
@@ -713,6 +798,9 @@ function buildContactRows(data) {
     `<div class="info-item"><span class="info-label">手机号码：</span><a href="tel:${escapeHtml(telDigits)}">${escapeHtml(c.phone)}</a></div>`,
     `<div class="info-item"><span class="info-label">邮箱：</span><a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a></div>`,
   ];
+  if (c.school) items.push(`<div class="info-item"><span class="info-label">毕业院校：</span>${escapeHtml(c.school)}</div>`);
+  if (c.degree) items.push(`<div class="info-item"><span class="info-label">专业学历：</span>${escapeHtml(c.degree)}</div>`);
+  if (c.age) items.push(`<div class="info-item"><span class="info-label">出生年月：</span>${escapeHtml(c.age)}</div>`);
   if (c.location) items.push(`<div class="info-item"><span class="info-label">意向城市：</span>${escapeHtml(c.location)}</div>`);
   if (c.english) items.push(`<div class="info-item"><span class="info-label">英语能力：</span>${escapeHtml(c.english)}</div>`);
   if (c.honors) items.push(`<div class="info-item"><span class="info-label">荣誉资质：</span>${escapeHtml(c.honors)}</div>`);
@@ -802,6 +890,8 @@ ${buildContactRows(data)}
 
 function buildCvBodyHtml(data, mode, interactive = false, baseDir = null) {
   const eduPos = data?.theme?.educationPosition || (mode === 'bigtech-us' ? 'top' : 'bottom');
+  const expPos = data?.theme?.experiencePosition || 'bottom';
+  const expTitle = data?.theme?.experienceTitle || (expPos === 'top' ? '工作经历' : '专业实践经历');
   const includeSelf = data?.theme?.includeSelfEvaluation !== undefined
     ? Boolean(data.theme.includeSelfEvaluation)
     : mode !== 'bigtech-us';
@@ -850,7 +940,7 @@ ${bulletsBlock}
   const expHtml = expList.length
     ? `
     <div class="section exp-block">
-      ${sectionTitleHtml(mode, '专业实践经历', 'Experience')}
+      ${sectionTitleHtml(mode, expTitle, 'Experience')}
 ${expList.map(exp => {
   const bullets = (exp.bullets || []).map(b => `        <li>${renderInlineMarkup(b)}</li>`).join('\n');
   return `      <div class="item-header">
@@ -897,25 +987,33 @@ ${selfList.map(item => `        <li><strong>${escapeHtml(item.label)}：</strong
     ? `<div class="cv-page" id="cvRoot" contenteditable="true" spellcheck="false">`
     : `<div class="cv-page">`;
 
-  const bodyBlocks = eduPos === 'top'
-    ? [headerBlock, summaryHtml, eduHtml, skillsHtml, projectsHtml, expHtml, selfHtml]
-    : [headerBlock, summaryHtml, skillsHtml, projectsHtml, expHtml, eduHtml, selfHtml];
+  const bodyBlocks = [headerBlock, summaryHtml];
+  if (eduPos === 'top') bodyBlocks.push(eduHtml);
+  bodyBlocks.push(skillsHtml);
+  if (expPos === 'top') {
+    bodyBlocks.push(expHtml, projectsHtml);
+  } else {
+    bodyBlocks.push(projectsHtml, expHtml);
+  }
+  if (eduPos !== 'top') bodyBlocks.push(eduHtml);
+  bodyBlocks.push(selfHtml);
 
   return `${openDiv}
 ${bodyBlocks.filter(Boolean).join('\n')}
   </div>`;
 }
 
-export function buildPureHtml(data, modeOverride, baseDir = null, styleOverride = null) {
+export function buildPureHtml(data, modeOverride, baseDir = null, styleOverride = null, customCssOverride = null) {
   const mode = resolveMode(data, modeOverride);
   const style = resolveStyle(mode, data, styleOverride);
+  const customCss = resolveCustomCss(data, baseDir, customCssOverride);
   const title = escapeHtml(data.outputFileName || `${data.name}-简历`);
   return `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8">
   <title>${title}</title>
-  <style>${buildCoreCss(mode, data.theme, style)}</style>
+  <style>${buildCoreCss(mode, data.theme, style, customCss)}</style>
 </head>
 <body>
   ${buildCvBodyHtml(data, mode, false, baseDir)}
@@ -924,11 +1022,12 @@ export function buildPureHtml(data, modeOverride, baseDir = null, styleOverride 
 `;
 }
 
-export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOverride = null) {
+export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOverride = null, customCssOverride = null) {
   const mode = resolveMode(data, modeOverride);
   const style = resolveStyle(mode, data, styleOverride);
+  const customCss = resolveCustomCss(data, baseDir, customCssOverride);
   const baseName = escapeHtml(data.outputFileName || `${data.name}-简历`);
-  const storageKey = `cn_resume_v3_${mode}_${Buffer.from(baseName).toString('hex').slice(0, 10)}`;
+  const storageKey = `cn_resume_v4_${mode}_${Buffer.from(baseName).toString('hex').slice(0, 10)}`;
   const hasPhotoControls = mode !== 'bigtech-us';
   const showPhotoInit = hasPhotoControls && data?.theme?.showPhoto !== false;
   const modeLabel = mode === 'bigtech-us' ? '模式2·硅谷大厂1页版' : '模式1·直聘高密度版';
@@ -944,11 +1043,12 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 
   const styleMap = mode === 'bigtech-us'
     ? {}
-    : Object.fromEntries(BOSS_STYLES.map(s => [s, buildCoreCss('boss-cn', data.theme, s)]));
+    : Object.fromEntries(BOSS_STYLES.map(s => [s, buildCoreCss('boss-cn', data.theme, s, customCss)]));
   const styleSelectHtml = mode === 'bigtech-us'
     ? ''
     : `<select class="ed-select" id="styleSelect" title="切换排版风格">
         <option value="canva-bw"${style === 'canva-bw' ? ' selected' : ''}>风格：极简黑白</option>
+        <option value="canva-blue"${style === 'canva-blue' ? ' selected' : ''}>风格：蓝白商务(Canva)</option>
         <option value="navy-exec"${style === 'navy-exec' ? ' selected' : ''}>风格：商务深蓝</option>
         <option value="slate-tech"${style === 'slate-tech' ? ' selected' : ''}>风格：极客蓝灰</option>
       </select>`;
@@ -964,7 +1064,7 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 <head>
   <meta charset="UTF-8">
   <title>${baseName}（浏览器直接编辑版）</title>
-  <style id="cv-core-style">${buildCoreCss(mode, data.theme, style)}</style>
+  <style id="cv-core-style">${buildCoreCss(mode, data.theme, style, customCss)}</style>
   <style id="editor-ui-style">
     .editor-bar {
       position: sticky;
@@ -1235,40 +1335,106 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
         }
       }
 
+      function collectAtomicPrintBlocks() {
+        const units = [];
+        const children = Array.from(cvRoot.children);
+        for (let i = 0; i < children.length; i++) {
+          const el = children[i];
+          if (!el.classList || !el.classList.contains('section')) {
+            units.push({ startEl: el, endEl: el });
+            continue;
+          }
+          if (el.classList.contains('exp-block') || el.classList.contains('edu-block')) {
+            units.push({ startEl: el, endEl: el });
+            continue;
+          }
+          const titleEl = el.querySelector('.section-title');
+          const cards = Array.from(el.querySelectorAll('.project-card'));
+          if (cards.length > 0) {
+            units.push({ startEl: titleEl || cards[0], endEl: cards[0] });
+            for (let j = 1; j < cards.length; j++) {
+              units.push({ startEl: cards[j], endEl: cards[j] });
+            }
+            continue;
+          }
+          const listItems = Array.from(el.querySelectorAll('ul.clean-list > li'));
+          if (listItems.length > 0) {
+            units.push({ startEl: titleEl || listItems[0], endEl: listItems[0] });
+            for (let j = 1; j < listItems.length; j++) {
+              units.push({ startEl: listItems[j], endEl: listItems[j] });
+            }
+            continue;
+          }
+          units.push({ startEl: el, endEl: el });
+        }
+        return units;
+      }
+
       function updatePaginationGuides() {
         const rulerWidth = mmRuler.getBoundingClientRect().width;
         if (!rulerWidth) return;
         const pxPerMm = rulerWidth / 100;
         const printablePx = PRINTABLE_MM * pxPerMm;
+        const pageLimit = printablePx * 0.985;
         const padTopPx = PAD_V_MM * pxPerMm;
-        const padTotalPx = PAD_V_MM * 2 * pxPerMm;
-        const contentHeight = Math.max(1, cvRoot.scrollHeight - padTotalPx);
-        const estPages = Math.max(1, Math.ceil((contentHeight - 3) / printablePx));
-        const lastFill = Math.min(100, Math.max(1, Math.round(((contentHeight - (estPages - 1) * printablePx) / printablePx) * 100)));
+        const cvTop = cvRoot.getBoundingClientRect().top + padTopPx;
+
+        const units = collectAtomicPrintBlocks();
+        let curPage = 1;
+        let curY = 0;
+        let prevBottom = 0;
+        const breakTops = [];
+
+        for (let i = 0; i < units.length; i++) {
+          const u = units[i];
+          const rectStart = u.startEl.getBoundingClientRect();
+          const rectEnd = u.endEl.getBoundingClientRect();
+          const blockTop = rectStart.top - cvTop;
+          const blockH = Math.max(1, rectEnd.bottom - rectStart.top);
+          const gap = prevBottom > 0 ? Math.max(0, blockTop - prevBottom) : Math.max(0, blockTop);
+
+          if (curY > 0 && curY + gap + blockH > pageLimit) {
+            breakTops.push(Math.round(padTopPx + blockTop - Math.min(4, gap / 2)));
+            curPage++;
+            curY = blockH;
+          } else {
+            curY += gap + blockH;
+          }
+          prevBottom = rectEnd.bottom - cvTop;
+        }
+
+        const estPages = Math.max(1, curPage);
+        const lastFill = Math.min(100, Math.max(1, Math.round((curY / pageLimit) * 100)));
 
         pageGuides.innerHTML = '';
-        for (let p = 1; p < estPages; p++) {
+        for (let p = 0; p < breakTops.length; p++) {
           const line = document.createElement('div');
           line.className = 'page-break-line';
-          line.style.top = Math.round(padTopPx + p * printablePx) + 'px';
+          line.style.top = breakTops[p] + 'px';
           const label = document.createElement('span');
           label.className = 'page-break-label';
-          label.textContent = '第 ' + p + ' 页底 / 第 ' + (p + 1) + ' 页顶（A4 分页参考线）';
+          label.textContent = '第 ' + (p + 1) + ' 页底 / 第 ' + (p + 2) + ' 页顶（防截断分页线）';
           line.appendChild(label);
           pageGuides.appendChild(line);
         }
 
         pageBadge.className = 'page-badge';
         if (MODE === 'bigtech-us') {
-          if (estPages === 1) {
+          if (estPages === 1 && lastFill < 94) {
             pageBadge.textContent = '预计 1 页 A4（填充 ' + lastFill + '% · 符合大厂1页标准）';
+          } else if (estPages === 1) {
+            pageBadge.className = 'page-badge warn';
+            pageBadge.textContent = '预计 1 页 A4（填充 ' + lastFill + '%，逼近临界建议点 A- 留余量）';
           } else {
             pageBadge.className = 'page-badge danger';
             pageBadge.textContent = '⚠️ 预计 ' + estPages + ' 页（大厂版建议点 A- 缩至 1 页）';
           }
         } else {
-          if (estPages >= 2 && estPages <= 3 && lastFill >= 55) {
+          if (estPages >= 2 && estPages <= 3 && lastFill >= 55 && !(estPages === 3 && lastFill >= 92)) {
             pageBadge.textContent = '预计 ' + estPages + ' 页 A4（末页填充 ' + lastFill + '%）';
+          } else if (estPages === 3 && lastFill >= 92) {
+            pageBadge.className = 'page-badge warn';
+            pageBadge.textContent = '预计 3 页 A4（末页 ' + lastFill + '%，逼近分页临界建议点 A- 留 5% 余量）';
           } else if (estPages > 3) {
             pageBadge.className = 'page-badge danger';
             pageBadge.textContent = '⚠️ 预计 ' + estPages + ' 页（建议点 A- 微缩至 2-3 页）';
@@ -1489,6 +1655,8 @@ export function buildInteractiveHtml(data, modeOverride, baseDir = null, styleOv
 export function buildPlainText(data, modeOverride) {
   const mode = resolveMode(data, modeOverride);
   const c = data.contact;
+  const expPos = data?.theme?.experiencePosition || 'bottom';
+  const expTitle = data?.theme?.experienceTitle || (expPos === 'top' ? '工作经历' : '专业实践经历');
   const includeSelf = data?.theme?.includeSelfEvaluation !== undefined
     ? Boolean(data.theme.includeSelfEvaluation)
     : mode !== 'bigtech-us';
@@ -1504,6 +1672,9 @@ export function buildPlainText(data, modeOverride) {
   lines.push('');
   lines.push(`手机号码：${c.phone}`);
   lines.push(`邮箱：${c.email}`);
+  if (c.school) lines.push(`毕业院校：${c.school}`);
+  if (c.degree) lines.push(`专业学历：${c.degree}`);
+  if (c.age) lines.push(`出生年月：${c.age}`);
   if (c.location) lines.push(`意向城市：${c.location}`);
   if (c.english) lines.push(`英语能力：${c.english}`);
   if (c.honors) lines.push(`荣誉资质：${c.honors}`);
@@ -1539,7 +1710,7 @@ export function buildPlainText(data, modeOverride) {
   if (Array.isArray(data.experience) && data.experience.length) {
     lines.push('');
     lines.push('====================================================================');
-    lines.push('【专业实践经历 Experience】');
+    lines.push(`【${expTitle} Experience】`);
     lines.push('====================================================================');
     for (const exp of data.experience) {
       lines.push(`${exp.org}${exp.period ? ` ｜ ${exp.period}` : ''}`);
@@ -1571,7 +1742,7 @@ export function buildPlainText(data, modeOverride) {
   return lines.join('\n');
 }
 
-export function buildAllFromFile(inputPath, outDir, modeOverride = null, styleOverride = null) {
+export function buildAllFromFile(inputPath, outDir, modeOverride = null, styleOverride = null, customCssOverride = null) {
   const absInput = resolve(inputPath);
   if (!existsSync(absInput)) {
     throw new Error(`Input file not found: ${absInput}`);
@@ -1590,8 +1761,8 @@ export function buildAllFromFile(inputPath, outDir, modeOverride = null, styleOv
   const editorPath = join(targetDir, `${baseName}_浏览器直接改字版.html`);
   const textPath = join(targetDir, '方案2_逐块复制定稿文本.txt');
 
-  writeFileSync(purePath, buildPureHtml(data, mode, baseDir, style), 'utf8');
-  writeFileSync(editorPath, buildInteractiveHtml(data, mode, baseDir, style), 'utf8');
+  writeFileSync(purePath, buildPureHtml(data, mode, baseDir, style, customCssOverride), 'utf8');
+  writeFileSync(editorPath, buildInteractiveHtml(data, mode, baseDir, style, customCssOverride), 'utf8');
   writeFileSync(textPath, buildPlainText(data, mode), 'utf8');
 
   return { purePath, editorPath, textPath, baseName, mode, style };
@@ -1613,6 +1784,7 @@ function main() {
   let outDir = null;
   let mode = null;
   let style = null;
+  let customCss = null;
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--out-dir' && args[i + 1]) {
       outDir = args[++i];
@@ -1620,6 +1792,8 @@ function main() {
       mode = args[++i];
     } else if (args[i] === '--style' && args[i + 1]) {
       style = args[++i];
+    } else if (args[i] === '--custom-css' && args[i + 1]) {
+      customCss = args[++i];
     } else if (!args[i].startsWith('-')) {
       inputFile = args[i];
     }
@@ -1628,7 +1802,7 @@ function main() {
     console.error('Error: missing <resume-data.json> argument.');
     process.exit(1);
   }
-  const res = buildAllFromFile(inputFile, outDir, mode, style);
+  const res = buildAllFromFile(inputFile, outDir, mode, style, customCss);
   console.log(JSON.stringify({ ok: true, ...res }, null, 2));
 }
 

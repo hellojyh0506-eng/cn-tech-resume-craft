@@ -16,14 +16,17 @@
 | 字段 | 可选值 | 说明 |
 | --- | --- | --- |
 | `theme.mode` | `"boss-cn"`（默认） / `"bigtech-us"` | `"boss-cn"` 为直聘高密度 2–3 页版；`"bigtech-us"` 为硅谷/大厂极简 1 页版 |
-| `theme.style` | `"canva-bw"` / `"navy-exec"` / `"slate-tech"` / `"silicon-minimal"` | `boss-cn` 默认 `"canva-bw"`（极简黑白），可选 `"navy-exec"`（商务深蓝）与 `"slate-tech"`（极客蓝灰）；`bigtech-us` 默认 `"silicon-minimal"` |
+| `theme.style` | `"canva-bw"` / `"canva-blue"` / `"navy-exec"` / `"slate-tech"` / `"silicon-minimal"` | `boss-cn` 默认 `"canva-bw"`（极简黑白），可选 `"canva-blue"`（蓝白商务 Canva 梯形风）、`"navy-exec"`（商务深蓝）与 `"slate-tech"`（极客蓝灰）；`bigtech-us` 默认 `"silicon-minimal"` |
+| `theme.customCssPath` | CSS 文件路径 | 可选，把自定义外部模板 CSS 注入纯净 HTML 与浏览器可编辑版，绝不丢失编辑器能力 |
 | `theme.showPhoto` | `true` / `false` | `boss-cn` 默认 `true`（显示右上角证件照/占位）；`bigtech-us` 默认 `false` |
-| `theme.educationPosition` | `"bottom"` / `"top"` | 未填时：`boss-cn` 默认 `"bottom"`（沉底）；`bigtech-us` 默认 `"top"`（置顶） |
+| `theme.educationPosition` | `"bottom"` / `"top"` | 强校/强一本/985/211/硕博/大厂校招设 `"top"` 第一页突出；普通院校设 `"bottom"` 沉底 |
+| `theme.experiencePosition` | `"bottom"` / `"top"` | 有真实全职工作/名企实习设 `"top"` 置前；以项目实训为主默认 `"bottom"` |
+| `theme.experienceTitle` | `"工作经历"` / `"专业实践经历"` | 默认：`experiencePosition: "top"` 时为 `"工作经历"`，否则为 `"专业实践经历"` |
 | `theme.includeSelfEvaluation` | `true` / `false` | 未填时：`boss-cn` 默认 `true`；`bigtech-us` 默认 `false`（去掉自我评价省空间） |
 | `theme.fontSizePt` | 数字（如 `9.5` / `8.7`） | 正文字号（`boss-cn` 默认 `9.5`，`bigtech-us` 默认 `8.7`；编辑器内支持 `A-`/`A+` 实时微调） |
 | `theme.lineHeight` | 数字（如 `1.52` / `1.35`） | 正文行距（`boss-cn` 默认 `1.52`，`bigtech-us` 默认 `1.35`；编辑器支持紧/标/舒切换） |
 
-> **照片与意向城市提示**：可在 `contact` 中选填 `photoPath`（本地相对/绝对图片路径，构建时自动转 Base64 内嵌）或 `photoDataUrl`，留空时编辑器内可一键上传或隐藏照片位。`contact.location`（意向城市）在**跨城海投/全国投递时建议留空**，避免写死单一城市引起异地稳定性顾虑。
+> **照片与个人可选项提示**：可在 `contact` 中选填 `photoPath`（本地相对/绝对图片路径，构建时自动转 Base64 内嵌）或 `photoDataUrl`，留空时编辑器内可一键上传或隐藏照片位。当学校/专业/年龄属于明显加分项时，还可在 `contact` 中按需选填 `school`（毕业院校）、`degree`（专业学历）与 `age`（出生年月）；`contact.location`（意向城市）在**跨城海投/全国投递时建议留空**。
 
 ## 完整示例结构
 

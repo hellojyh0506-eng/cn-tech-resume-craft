@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.4.0 (2026-12-02)
+
+### Accuracy, Template Fidelity & Adaptive Strategy
+- **Block-aware A4 print pagination simulator (`build-resume.mjs`)**: Replaced naive `scrollHeight / printablePx` math with DOM block-aware break simulation respecting CSS `break-inside: avoid` & `break-after: avoid` (so cards/sections pushed cleanly to the next page in Chrome Print are predicted accurately in the editor, with a 92%+ boundary amber warning).
+- **Built-in `canva-blue` 1:1 style + `--custom-css` / `theme.customCssPath` hook**: Added faithful Canva navy-trapezoid + arrow-bar template (`canva-blue`) plus external CSS override injection so custom templates always retain full live editing, photo upload, `A-`/`A+`, line-height toggle, and A4 guides.
+- **Never bypass `build-resume.mjs` (`SKILL.md` Red Line #5)**: Strictly forbids AI from hand-writing dead static HTML outside `build-resume.mjs`.
+- **Adaptive Strengths-First Matrix (`扬长避短动态布局矩阵`)**: Added 4-line initial profile check (name, school tier, work history, target role), `theme.experiencePosition` (`top|bottom`), `theme.experienceTitle`, and optional `contact.school`/`degree`/`age` so strong schools and real full-time employment are highlighted on Page 1 rather than dogmatically pushed to the bottom.
+
 ## v1.3.0 (2026-12-02)
 
 ### Real-World UX Improvements

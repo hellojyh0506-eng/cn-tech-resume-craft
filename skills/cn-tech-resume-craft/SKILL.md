@@ -15,6 +15,7 @@ A guided, zero-dependency closed-loop workflow for crafting, scoring, and export
 2. **Authorship Boundary**: NEVER conflate using a framework/tool/AI with authoring or building it.
 3. **Strict Desensitization**: NEVER include proxy/VPN tools, side-hustle monetization, or sensitive private details.
 4. **Never Force Re-Login / Never Launch a Blank Browser**: NEVER launch ANY new Chrome, Edge, Playwright, Puppeteer, Selenium, `--user-data-dir=<temp>`, incognito, or headless window via shell or tools to inspect a user's open Canva/resume website. Reuse ONLY their already-running real browser via live CDP or ask for screenshots.
+5. **Never Bypass `build-resume.mjs` (`禁止绕开构建器手写静态网页`)**: NEVER hand-write standalone static HTML bypassing `scripts/build-resume.mjs` (hand-written HTML loses live editing, ID photo upload, `A-`/`A+`, line-height toggle, and A4 pagination guides). For any external template beyond the 5 built-in styles (`canva-bw`, `canva-blue`, `navy-exec`, `slate-tech`, `silicon-minimal`), write a CSS override file and pass `--custom-css <template.css>` to `build-resume.mjs`!
 
 ---
 
@@ -27,10 +28,11 @@ When a user triggers this skill at the start of a resume session (unless they al
 2. **质量与双门禁打分保障（让用户放心）**：
    > “全过程 **100% 立足真实经历绝不造假**，并且自带 **离线双门禁打分引擎（0–100 分 ATS 机器可读性体检 + HR 红线排雷审计）**；出稿后会实机打分，修到 **95 分以上（A 级）且 0 严重红线** 才交付给你。”
 3. **双模式与风格菜单（默认模式 1）**：
-   > - **模式 1（默认）— 国内直聘高密度实战版（`boss-cn`）**：适配 Boss 直聘 / 工控视觉 / 嵌入式 / 制造业研发；**2–3 页 A4**，内置 3 套 ATS 满分视觉风格可选（`canva-bw` 极简黑白[默认] / `navy-exec` 商务深蓝 / `slate-tech` 极客蓝灰，均含可开关证件照位），8–12 条高密度技能、5–7 个差异化项目、隐藏年龄、普通院校沉底、结尾 3–4 条务实工程特点。
+   > - **模式 1（默认）— 国内直聘高密度实战版（`boss-cn`）**：适配 Boss 直聘 / 工控视觉 / 嵌入式 / 制造业研发；**2–3 页 A4**，内置 4 套 ATS 满分视觉风格可选（`canva-bw` 极简黑白[默认] / `canva-blue` 蓝白商务(Canva梯形+箭头风) / `navy-exec` 商务深蓝 / `slate-tech` 极客蓝灰，均含可开关证件照位），8–12 条高密度技能、5–7 个差异化项目，**按个人强弱项动态决定教育背景与年龄是置顶突出还是沉底收敛**，结尾 3–4 条务实工程特点。
    > - **模式 2 — 互联网大厂 / 硅谷高精一页版（`bigtech-us`）**：适配大厂 / 外企 / 规范校招 / 硅谷风格；**严格 1 页 A4**，`silicon-minimal` 纯文字极简风（无证件照、无装饰色块、日期右对齐、强 XYZ 量化子弹点、精选 3–4 个硬核项目、默认去自我评价）。
-4. **引导用户迈出第一步（禁止只丢文件路径）**：
+4. **引导用户迈出第一步（先轻量定画像 + 内联提示词）**：
    - 请用户确认：**“默认按【模式 1：直聘高密度版】推进，还是切换到【模式 2：硅谷/大厂高精一页版】？”**
+   - 如果尚未拿到用户基本信息，先用 **4 项极简问题** 摸清优势项（**① 姓名、② 学校名称与学历层级、③ 毕业年份或实际工作/实习经历、④ 目标岗位**——用来判断教育/工作经历该置顶还是沉底；**严禁在未确认姓名前用 `"个人简历"` 替代 `name`**）。
    - 如果用户没有现成完整简历，**必须读取 [references/memory-extraction-prompt.md](./references/memory-extraction-prompt.md) 并把完整提示词直接用代码块（` ```text ... ``` `）内联贴在聊天回复里**，让用户点右上角一键复制发给 **豆包 / ChatGPT / Gemini / DeepSeek / Kimi**；**严禁只发一个文件路径或链接让用户自己点进文件夹打开复制！**
 
 ---
@@ -54,7 +56,12 @@ When the user only provides minimal basics (e.g. name, major, age) plus several 
   - **Tier A (Core-relevant, >= 80%)**: Projects directly aligned with the target role (e.g. machine vision + C# upper-computer projects for a vision role).
   - **Tier B (Adjacent transferable, 0–1 item)**: Projects proving low-level debugging/architecture in a different stack — **discuss and confirm with the user first** and rewrite using target-role engineering terms rather than forcing them in unannounced.
   - **Tier C (Weakly related / hobby)**: Personal side tools in an unrelated domain (e.g. audio transcription tools on a machine vision CV) — **keep out of the main Projects list by default** and reserve for interview conversation/GitHub unless the user explicitly chooses to include them.
-- **Anti-Stereotype Phrasing & City Guidance**: Never duplicate the name row under the banner, never use "全脱产集训 / 培训班 / 早九晚九", omit `意向城市` (`contact.location`) by default when applying across multiple cities so HR does not question relocation stability, and remind the user to upload a real ID photo or toggle off the placeholder slot before final PDF export.
+- **Anti-Stereotype Phrasing, City Guidance & 扬长避短动态布局矩阵（Adaptive Strengths-First Matrix）**：
+  - NEVER be dogmatic! Judge the candidate's actual competitive strengths BEFORE setting layout in `resume-data.json`:
+    1. **院校与专业强（985/211/双一流/知名理工一本如轻工业大学等强一本、硕博、高 GPA 或高度对口专业）**：设置 **`educationPosition: "top"`**（还可在 `contact.school` / `contact.degree` 露出），把强教育背景放到第一页突出展示！仅在普通双非民办/大专/跨专业时才使用 `educationPosition: "bottom"` 沉底，把黄金首屏让给项目与技能。
+    2. **有真实全职工作经历或名企对口实习**：设置 **`experiencePosition: "top"`** 且 **`experienceTitle: "工作经历"`**，把工作经历放在项目前面；仅以应届实训/校内实践为主时用 `experiencePosition: "bottom"` + `"专业实践经历"`。
+    3. **年龄/出生年月**：应届适龄或招聘方明确偏好年轻精力时可按用户意愿保留（`contact.age`）；仅当明显偏小或偏大容易被锚定压薪时建议省略。
+  - Never duplicate the name row under the banner, never use "全脱产集训 / 培训班 / 早九晚九", omit `意向城市` (`contact.location`) by default when applying across multiple cities, and remind the user to upload a real ID photo or toggle off the placeholder slot before final PDF export.
 - Apply all rules in [references/cn-resume-rules.md](./references/cn-resume-rules.md) according to the chosen mode (`boss-cn` vs `bigtech-us`).
 
 ### Stage 3: Real-Browser Template Inspection & Visual Polish Gate (`复用用户当前浏览器 + 任意模板美观保障`)
@@ -75,15 +82,16 @@ If the user already has Canva, 五百丁, 乔布简历, or an online resume edit
   5. 多页末页填充建议 ≥ 60%（拒绝前两页密不透风、末页空一半）；
   6. 导出 PDF 后必须逐页肉眼预览确认无断页撕裂或美观瑕疵。
 
-### Stage 4: Structured Build (3 Synced Deliverables)
+### Stage 4: Structured Build (3 Synced Deliverables — Never Bypass!)
 - Author `resume-data.json` following [references/resume-schema.md](./references/resume-schema.md) (see [examples/sample-resume.json](./examples/sample-resume.json) for Mode 1, [examples/sample-resume-bigtech.json](./examples/sample-resume-bigtech.json) for Mode 2).
-- Run `build-resume.mjs` (defaults to `--mode boss-cn --style canva-bw`; also supports `--style navy-exec` / `slate-tech` / `silicon-minimal`):
+- ALWAYS generate deliverables through `build-resume.mjs` (never hand-write static HTML outside it). Supports `--style canva-bw|canva-blue|navy-exec|slate-tech|silicon-minimal`, and `--custom-css <template.css>` for any unique external browser template:
   ```bash
   node scripts/build-resume.mjs <resume-data.json> --mode boss-cn --style canva-bw --out-dir <output-dir>
-  node scripts/build-resume.mjs <resume-data.json> --mode boss-cn --style navy-exec --out-dir <output-dir>
+  node scripts/build-resume.mjs <resume-data.json> --mode boss-cn --style canva-blue --out-dir <output-dir>
+  node scripts/build-resume.mjs <resume-data.json> --mode boss-cn --custom-css <template.css> --out-dir <output-dir>
   node scripts/build-resume.mjs <resume-data.json> --mode bigtech-us --out-dir <output-dir>
   ```
-- Outputs 3 synced files: `<name>.html` (pure ATS-100 static HTML), `<name>_浏览器直接改字版.html` (live Chrome editor), and `方案2_逐块复制定稿文本.txt`.
+- Outputs 3 synced files: `<name>.html` (pure ATS-100 static HTML), `<name>_浏览器直接改字版.html` (live Chrome editor with block-aware print pagination simulator), and `方案2_逐块复制定稿文本.txt`.
 
 ### Stage 5: Dual-Gate Scoring & Audit
 - Score the generated pure HTML with matching `--mode`:
