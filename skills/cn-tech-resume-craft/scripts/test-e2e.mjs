@@ -1,0 +1,299 @@
+#!/usr/bin/env node
+
+/**
+ * test-e2e.mjs — Closed-loop end-to-end verification suite for cn-tech-resume-craft.
+ *
+ * Covers:
+ *   1. Skill spec, onboarding prompt, real-browser reuse guardrails, & link integrity
+ *   2. Zero-PII open-source hygiene audit
+ *   3. Mode 1 (boss-cn) full build -> ATS/HR 100/100 -> career-ops cross-check -> editor -> 2-3p PDF
+ *   4. Mode 2 (bigtech-us) full build -> ATS/HR 100/100 -> career-ops cross-check -> editor -> exact 1p PDF
+ *   5. Negative RED tests (invalid JSON, ATS layout traps, boss-cn & bigtech-us HR red flags)
+ */
+
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import {
+  existsSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+import { buildAllFromFile } from './build-resume.mjs';
+import { auditResumeHtml } from './score-resume.mjs';
+import { exportPdf } from './export-pdf.mjs';
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const SKILL_ROOT = resolve(__dirname, '..');
+
+let passed = 0;
+let failed = 0;
+
+function test(name, fn) {
+  try {
+    fn();
+    console.log(`✅ PASS: ${name}`);
+    passed++;
+  } catch (err) {
+    console.error(`❌ FAIL: ${name}\n   ${err.message}`);
+    failed++;
+  }
+}
+
+function walkFiles(dir, out = []) {
+  for (const entry of readdirSync(dir)) {
+    if (entry === '.git' || entry === 'node_modules') continue;
+    const full = join(dir, entry);
+    const st = statSync(full);
+    if (st.isDirectory()) walkFiles(full, out);
+    else out.push(full);
+  }
+  return out;
+}
+
+const workTmp = mkdtempSync(join(tmpdir(), 'cn-resume-e2e-'));
+
+try {
+  // 1. Skill spec, onboarding, browser-reuse rule & relative link integrity
+  test('1. SKILL.md frontmatter, onboarding UX, browser-reuse rule & links', () => {
+    const skillMd = readFileSync(join(SKILL_ROOT, 'SKILL.md'), 'utf8');
+    const fmMatch = skillMd.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+    assert.ok(fmMatch, 'SKILL.md must start with YAML frontmatter');
+    const fm = fmMatch[1];
+    assert.match(fm, /^name:\s*cn-tech-resume-craft$/m, 'name must be cn-tech-resume-craft');
+    assert.match(fm, /^description:\s*Use when\b/m, 'description must start with "Use when"');
+    assert.ok(!/^globs:\s*\[/m.test(fm), 'Must not contain YAML globs array');
+    assert.ok(fm.length <= 1024, 'Frontmatter exceeds 1024 chars');
+
+    // Onboarding, dual-mode, browser-reuse, relevance & pagination checks
+    assert.ok(skillMd.includes('Stage 0'), 'Missing Stage 0 guided onboarding');
+    assert.ok(skillMd.includes('boss-cn') && skillMd.includes('bigtech-us'), 'Missing dual-mode options');
+    assert.ok(/默认/.test(skillMd), 'Missing default mode indication');
+    assert.ok(/打分/.test(skillMd), 'Missing scoring assurance in onboarding');
+    assert.ok(/already-running real browser|正在使用的真实浏览器/.test(skillMd), 'Missing real-browser reuse rule');
+    assert.ok(skillMd.includes('岗位相关性三档斟酌法则'), 'Missing relevance 3-tier rule');
+    assert.ok(skillMd.includes('NOT a single long screenshot'), 'Missing non-long-screenshot pagination note');
+
+    const linkMatches = [...skillMd.matchAll(/\[[^\]]+\]\((\.\/[^)]+)\)/g)];
+    assert.ok(linkMatches.length >= 3, 'Expected relative links in SKILL.md');
+    for (const m of linkMatches) {
+      const target = resolve(SKILL_ROOT, m[1]);
+      assert.ok(existsSync(target), `Broken relative link in SKILL.md: ${m[1]}`);
+    }
+  });
+
+  // 2. Zero-PII open-source hygiene audit
+  test('2. Zero-PII open-source audit across skill directory', () => {
+    const forbidden = [
+      '\u848b\u6bc5\u8f89',
+      '135' + '-9265-' + '4147',
+      '13592' + '654147',
+      'hellojyh' + '0506',
+      '\u8bb8\u660c\u5b66\u9662',
+      '198.185.' + '149.158',
+    ];
+    const files = walkFiles(SKILL_ROOT);
+    assert.ok(files.length >= 9, 'Expected at least 9 files in skill');
+    for (const f of files) {
+      const content = readFileSync(f, 'utf8');
+      for (const token of forbidden) {
+        assert.ok(!content.includes(token), `PII leak found in ${f}`);
+      }
+    }
+  });
+
+  // 3. Mode 1 (boss-cn) full closed loop
+  const sampleBoss = join(SKILL_ROOT, 'examples', 'sample-resume.json');
+  const bossOutDir = join(workTmp, 'out-boss');
+  let builtBoss;
+
+  test('3a. Mode 1 (boss-cn) generates 3 synced deliverables', () => {
+    builtBoss = buildAllFromFile(sampleBoss, bossOutDir);
+    assert.equal(builtBoss.mode, 'boss-cn');
+    assert.ok(existsSync(builtBoss.purePath));
+    assert.ok(existsSync(builtBoss.editorPath));
+    assert.ok(existsSync(builtBoss.textPath));
+  });
+
+  test('3b. Mode 1 (boss-cn) scores 100/100 Grade A with 0 ATS/HR issues & 100% keywords', () => {
+    const pureHtml = readFileSync(builtBoss.purePath, 'utf8');
+    const res = auditResumeHtml(pureHtml, {
+      mode: 'boss-cn',
+      keywords: 'C#,WinForm,WPF,VisionPro,Halcon,VisionMaster,Modbus,TCP,PLC,九点标定,亚像素,深度学习,OCR',
+      minScore: 95,
+    });
+    assert.equal(res.ats.score, 100, `ATS ${res.ats.score}: ${JSON.stringify(res.ats.issues)}`);
+    assert.equal(res.ats.grade, 'A');
+    assert.equal(res.ats.issues.length, 0);
+    assert.equal(res.hrAudit.criticalCount, 0);
+    assert.equal(res.hrAudit.warningCount, 0, `HR warnings: ${JSON.stringify(res.hrAudit.issues)}`);
+    assert.equal(res.keywordCoverage.percent, 100);
+    assert.equal(res.pass, true);
+  });
+
+  const careerOpsAts = 'D:\\career-ops\\verify-ats.mjs';
+  if (existsSync(careerOpsAts)) {
+    test('3c. Mode 1 cross-verify with D:\\career-ops\\verify-ats.mjs (100/100 A)', () => {
+      const proc = spawnSync(process.execPath, [careerOpsAts, builtBoss.purePath, '--min-score', '95', '--json'], {
+        encoding: 'utf8',
+      });
+      assert.equal(proc.status, 0, `career-ops failed: ${proc.stderr || proc.stdout}`);
+      const parsed = JSON.parse(proc.stdout);
+      assert.equal(parsed.score, 100);
+      assert.equal(parsed.grade, 'A');
+      assert.equal(parsed.issues.length, 0);
+    });
+  }
+
+  test('3d. Mode 1 editor pagination/controls, JS syntax valid & simulated clean export passes 100/100', () => {
+    const editorHtml = readFileSync(builtBoss.editorPath, 'utf8');
+    for (const token of ['id="pageGuides"', 'id="pageBadge"', 'id="btnFontDec"', 'id="btnFontInc"', 'id="btnTogglePhoto"', 'addEventListener(\'paste\'', 'closest(\'a\')']) {
+      assert.ok(editorHtml.includes(token), `Missing editor capability: ${token}`);
+    }
+    const pureHtml = readFileSync(builtBoss.purePath, 'utf8');
+    assert.ok(!pureHtml.includes('姓名：林辰'), 'Duplicate name row should not appear in boss-cn contact block');
+
+    const scriptMatch = editorHtml.match(/<script>([\s\S]*?)<\/script>/i);
+    assert.ok(scriptMatch, 'Editor HTML missing <script>');
+    const jsPath = join(workTmp, 'editor-boss.js');
+    writeFileSync(jsPath, scriptMatch[1], 'utf8');
+    const chk = spawnSync(process.execPath, ['--check', jsPath], { encoding: 'utf8' });
+    assert.equal(chk.status, 0, `Editor JS syntax error: ${chk.stderr}`);
+
+    const coreCssMatch = editorHtml.match(/<style id="cv-core-style">([\s\S]*?)<\/style>/i);
+    const cvRootMatch = editorHtml.match(/<div class="cv-page" id="cvRoot"[\s\S]*?<\/div>\s*<\/div>\s*<script>/i);
+    assert.ok(coreCssMatch && cvRootMatch);
+    const cvCleaned = cvRootMatch[0]
+      .replace(/<\/div>\s*<script>[\s\S]*$/i, '')
+      .replace(/\s+id="cvRoot"\s+contenteditable="true"\s+spellcheck="false"/i, '')
+      .replace(/\s+contenteditable="false"/gi, '');
+    const simulatedExport = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><style>${coreCssMatch[1]}</style></head><body>${cvCleaned}</body></html>`;
+    const res = auditResumeHtml(simulatedExport, { mode: 'boss-cn', minScore: 95 });
+    assert.equal(res.ats.score, 100);
+    assert.equal(res.ats.issues.length, 0);
+  });
+
+  test('3e. Mode 1 PDF exports cleanly as 2-3 A4 pages', () => {
+    const outPdf = join(workTmp, 'boss-out.pdf');
+    const pdfRes = exportPdf(builtBoss.purePath, outPdf);
+    assert.equal(pdfRes.ok, true);
+    assert.ok(pdfRes.bytes > 100000);
+    assert.ok(pdfRes.pages >= 2 && pdfRes.pages <= 3, `Expected 2-3 pages, got ${pdfRes.pages}`);
+  });
+
+  // 4. Mode 2 (bigtech-us) full closed loop
+  const sampleBigTech = join(SKILL_ROOT, 'examples', 'sample-resume-bigtech.json');
+  const bigTechOutDir = join(workTmp, 'out-bigtech');
+  let builtBigTech;
+
+  test('4a. Mode 2 (bigtech-us) generates 3 synced deliverables without photo or self-eval', () => {
+    builtBigTech = buildAllFromFile(sampleBigTech, bigTechOutDir, 'bigtech-us');
+    assert.equal(builtBigTech.mode, 'bigtech-us');
+    const pureHtml = readFileSync(builtBigTech.purePath, 'utf8');
+    assert.ok(!pureHtml.includes('一寸证件照'), 'bigtech-us must not render ID photo slot');
+    assert.ok(!pureHtml.includes('自我评价'), 'bigtech-us must omit Self-evaluation by default');
+    const editorHtml = readFileSync(builtBigTech.editorPath, 'utf8');
+    assert.ok(!editorHtml.includes('id="btnPhoto"'), 'bigtech-us editor should omit photo upload button');
+  });
+
+  test('4b. Mode 2 (bigtech-us) scores 100/100 Grade A with 0 ATS/HR issues', () => {
+    const pureHtml = readFileSync(builtBigTech.purePath, 'utf8');
+    const res = auditResumeHtml(pureHtml, {
+      mode: 'bigtech-us',
+      keywords: 'C#,WPF,WinForm,VisionPro,Halcon,VisionMaster,Modbus,TCP,PLC,九点标定,亚像素',
+      minScore: 95,
+    });
+    assert.equal(res.ats.score, 100, `ATS ${res.ats.score}: ${JSON.stringify(res.ats.issues)}`);
+    assert.equal(res.ats.grade, 'A');
+    assert.equal(res.ats.issues.length, 0);
+    assert.equal(res.hrAudit.criticalCount, 0);
+    assert.equal(res.hrAudit.warningCount, 0, `BigTech HR warnings: ${JSON.stringify(res.hrAudit.issues)}`);
+    assert.equal(res.keywordCoverage.percent, 100);
+    assert.equal(res.pass, true);
+  });
+
+  if (existsSync(careerOpsAts)) {
+    test('4c. Mode 2 cross-verify with D:\\career-ops\\verify-ats.mjs (100/100 A)', () => {
+      const proc = spawnSync(process.execPath, [careerOpsAts, builtBigTech.purePath, '--min-score', '95', '--json'], {
+        encoding: 'utf8',
+      });
+      assert.equal(proc.status, 0, `career-ops failed: ${proc.stderr || proc.stdout}`);
+      const parsed = JSON.parse(proc.stdout);
+      assert.equal(parsed.score, 100);
+      assert.equal(parsed.grade, 'A');
+      assert.equal(parsed.issues.length, 0);
+    });
+  }
+
+  test('4d. Mode 2 PDF exports cleanly as EXACTLY 1 A4 page', () => {
+    const outPdf = join(workTmp, 'bigtech-out.pdf');
+    const pdfRes = exportPdf(builtBigTech.purePath, outPdf);
+    assert.equal(pdfRes.ok, true);
+    assert.ok(pdfRes.bytes > 80000);
+    assert.equal(pdfRes.pages, 1, `Expected strictly 1 page for bigtech-us, got ${pdfRes.pages}`);
+  });
+
+  // 5. Negative RED tests
+  test('5a. build-resume.mjs rejects invalid JSON & invalid mode with non-zero exit', () => {
+    const badJsonPath = join(workTmp, 'bad.json');
+    writeFileSync(badJsonPath, '{"name": ""}', 'utf8');
+    const r1 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), badJsonPath], { encoding: 'utf8' });
+    assert.notEqual(r1.status, 0);
+
+    const r2 = spawnSync(process.execPath, [join(__dirname, 'build-resume.mjs'), sampleBoss, '--mode', 'unknown'], { encoding: 'utf8' });
+    assert.notEqual(r2.status, 0);
+  });
+
+  test('5b. score-resume.mjs catches ATS layout/hidden-text violations', () => {
+    const badAtsHtml = `<!DOCTYPE html><html><head><title>Bad</title>
+      <style>body{font-family:Comic Sans MS;display:none;} .x{position:absolute;}</style></head>
+      <body><table><tr><td>张三</td></tr></table></body></html>`;
+    const res = auditResumeHtml(badAtsHtml, { minScore: 70 });
+    assert.equal(res.pass, false);
+    const ids = new Set(res.ats.issues.map(i => i.id));
+    for (const id of ['text-layer', 'layout-tables', 'absolute-positioning', 'hidden-text', 'charset', 'fonts']) {
+      assert.ok(ids.has(id), `Expected ATS issue ${id}`);
+    }
+  });
+
+  test('5c. score-resume.mjs catches boss-cn HR red flags & bigtech-us mode warnings', () => {
+    const badHrHtml = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><style>body{font-family:Arial;}</style></head>
+      <body>
+        <h2 class="section-title">工作经历 Experience</h2>
+        <h2 class="section-title">专业技能 Skills</h2>
+        <h2 class="section-title">教育背景 Education</h2>
+        <h2 class="section-title">自我评价 Self-evaluation</h2>
+        <p>姓名：张三 出生年月：2004年5月 手机：13812345678 邮箱：zhangsan@gmail.com</p>
+        <p>期望薪资：15k 工作年限：2年 普通话二乙 一寸证件照替换区 全脱产 培训班 熟悉 OpenClash 和 现场调试，精通一切。</p>
+        <p>${'占位文本 '.repeat(60)}</p>
+      </body></html>`;
+    const badFile = join(workTmp, 'bad-hr.html');
+    writeFileSync(badFile, badHrHtml, 'utf8');
+
+    const pBoss = spawnSync(process.execPath, [join(__dirname, 'score-resume.mjs'), badFile, '--mode', 'boss-cn', '--json'], { encoding: 'utf8' });
+    assert.equal(pBoss.status, 1);
+    const bossIds = new Set(JSON.parse(pBoss.stdout).hrAudit.issues.map(i => i.id));
+    for (const id of ['forbidden-header-fields', 'sensitive-terms', 'age-exposed', 'phone-unformatted', 'gmail-domestic-risk', 'cliche-or-lowball', 'low-value-cert', 'bootcamp-phrasing', 'placeholder-photo-slot', 'low-quantification']) {
+      assert.ok(bossIds.has(id), `Expected boss-cn HR check to catch ${id}`);
+    }
+
+    const pBigTech = spawnSync(process.execPath, [join(__dirname, 'score-resume.mjs'), badFile, '--mode', 'bigtech-us', '--json'], { encoding: 'utf8' });
+    assert.equal(pBigTech.status, 1);
+    const btIds = new Set(JSON.parse(pBigTech.stdout).hrAudit.issues.map(i => i.id));
+    assert.ok(btIds.has('bigtech-photo-warning'));
+    assert.ok(btIds.has('bigtech-self-eval-warning'));
+    assert.ok(!btIds.has('gmail-domestic-risk'), 'bigtech-us should allow gmail.com');
+  });
+} finally {
+  rmSync(workTmp, { recursive: true, force: true });
+}
+
+console.log(`\nSummary: ${passed} passed, ${failed} failed`);
+process.exit(failed === 0 ? 0 : 1);

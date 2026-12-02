@@ -1,0 +1,98 @@
+# cn-tech-resume-craft
+
+面向国内与海外工程技术岗位的开源 **Agent Skill 套件**（零第三方 npm 依赖，纯 Node.js 原生运行）。
+
+打通 **“跨 AI 客户端历史记忆挖掘 → 事实核查与脱敏 → 双模式选型 → 复用用户当前浏览器识图/复刻 → 1 份 JSON 生成 3 份同步交付物 → 离线 ATS+HR 双门禁打分 → 无头打印高清 A4 PDF”** 全链路闭环。
+
+---
+
+## 核心亮点
+
+1. **首次激活主动向导 + 打分保障**
+   - AI 激活后会先简明说明本 Skill 作用与**离线双门禁打分机制（0–100 分 ATS 解析体检 + HR 红线排雷审计，实测 ≥95/A 才交付）**，打消用户对造假或排版翻车的顾虑。
+2. **绝不逼用户重登浏览器**
+   - 检查 Canva / 五百丁 / 乔布简历等网页模板时，明确约束 AI **优先通过 CDP 复用用户正在使用的真实浏览器标签页，或直接让用户截图识图**，严禁新开空白无头/匿名浏览器导致丢失登录态。
+3. **双模式切换（默认模式 1）**
+
+| 模式 | 适用场景 | 页数与版式 | 风格特征 |
+| --- | --- | --- | --- |
+| **模式 1（默认）：`boss-cn`** | Boss 直聘、工控视觉、嵌入式、制造业研发 | **2–3 页 A4** | 黑白极简风（1:1 复刻 Canva 风格，含可开关证件照位、黑底斜切角标题），8–12 技能、5–6 核心对口项目、隐藏年龄、普通院校沉底、结尾 3–4 条务实特点 |
+| **模式 2：`bigtech-us`** | 互联网大厂、外企、规范校招、硅谷风 | **严格 1 页 A4** | 硅谷纯文字极简风（Jake's Resume 风格：居中姓名、无证件照、无黑块装饰、日期右对齐、XYZ 强量化子弹点、默认去自我评价） |
+
+4. **一次构建，同步产出 3 份文件**（`scripts/build-resume.mjs`）
+   - `<岗位-姓名>.html`：纯净单栏 ATS-100 静态 HTML（零 `<table>`、零绝对定位、零隐藏字）。
+   - `<岗位-姓名>_浏览器直接改字版.html`：Chrome/Edge 打开直接点哪改哪，自带 **实时 A4 虚线分页参考线、页数填充徽标、`A-`/`A+` 缩放微调、纯文本防污染粘贴、证件照上传/隐藏开关、一键打印标准多页 A4 PDF（非长截图）**。
+   - `方案2_逐块复制定稿文本.txt`：可直接复制进 Canva / Word 的纯文本定稿。
+
+---
+
+## 目录结构
+
+```text
+cn-tech-resume-craft/
+├── .claude-plugin/
+│   ├── plugin.json
+│   └── marketplace.json
+├── README.md
+├── LICENSE
+└── skills/
+    └── cn-tech-resume-craft/
+        ├── SKILL.md
+        ├── references/
+        │   ├── memory-extraction-prompt.md
+        │   ├── cn-resume-rules.md
+        │   └── resume-schema.md
+        ├── examples/
+        │   ├── sample-resume.json          # 模式 1（Boss 直聘 3 页版）示例
+        │   └── sample-resume-bigtech.json  # 模式 2（硅谷/大厂 1 页版）示例
+        └── scripts/
+            ├── build-resume.mjs            # 双模式生成 3 份同步文件
+            ├── score-resume.mjs            # 离线 ATS + 模式化 HR 红线双门禁打分
+            ├── export-pdf.mjs              # 本机 Chrome/Edge 导出矢量 A4 PDF
+            └── test-e2e.mjs                # 端到端全闭环测试
+```
+
+---
+
+## 快速安装
+
+仓库地址：`https://github.com/hellojyh0506-eng/cn-tech-resume-craft`
+
+### Antigravity / DSH / Claude Code / Codex / OpenCode
+
+将 `skills/cn-tech-resume-craft` 复制到对应客户端的 Skills 目录即可：
+
+```powershell
+# Windows PowerShell 一键从 GitHub 克隆并安装
+git clone --depth 1 https://github.com/hellojyh0506-eng/cn-tech-resume-craft.git
+Copy-Item -Path ".\cn-tech-resume-craft\skills\cn-tech-resume-craft" -Destination "$env:USERPROFILE\.gemini\config\skills\cn-tech-resume-craft" -Recurse -Force
+Copy-Item -Path ".\cn-tech-resume-craft\skills\cn-tech-resume-craft" -Destination "$env:USERPROFILE\.agents\skills\cn-tech-resume-craft" -Recurse -Force
+```
+
+---
+
+## 命令行快速使用与测试
+
+前置环境：**Node.js >= 20** + 本机已安装 Chrome 或 Edge（仅导出 PDF 时需要）。
+
+```bash
+# 1. 运行端到端全闭环测试（覆盖双模式构建、双门禁正反打分、PDF 页数校验、零隐私扫描）
+node skills/cn-tech-resume-craft/scripts/test-e2e.mjs
+
+# 2. 模式 1（默认直聘高密度 2-3 页）生成与打分
+node skills/cn-tech-resume-craft/scripts/build-resume.mjs skills/cn-tech-resume-craft/examples/sample-resume.json --mode boss-cn --out-dir ./dist
+node skills/cn-tech-resume-craft/scripts/score-resume.mjs ./dist/机器视觉工程师-林辰.html --mode boss-cn --keywords "C#,WinForm,WPF,VisionPro,Halcon,VisionMaster,Modbus,TCP,PLC,九点标定,亚像素,深度学习,OCR" --json
+
+# 3. 模式 2（硅谷/大厂 1 页版）生成与打分
+node skills/cn-tech-resume-craft/scripts/build-resume.mjs skills/cn-tech-resume-craft/examples/sample-resume-bigtech.json --mode bigtech-us --out-dir ./dist
+node skills/cn-tech-resume-craft/scripts/score-resume.mjs ./dist/机器视觉研发工程师-林辰-大厂一页版.html --mode bigtech-us --keywords "C#,WPF,WinForm,VisionPro,Halcon,VisionMaster,Modbus,TCP,PLC,九点标定,亚像素" --json
+
+# 4. 导出 A4 PDF
+node skills/cn-tech-resume-craft/scripts/export-pdf.mjs ./dist/机器视觉研发工程师-林辰-大厂一页版.html ./dist/bigtech.pdf
+```
+
+---
+
+## License
+
+MIT

@@ -1,0 +1,84 @@
+# `resume-data.json` 数据结构规范
+
+`scripts/build-resume.mjs` 读取标准 UTF-8 JSON 文件并同步生成：
+1. 纯净单栏静态 HTML（用于 ATS 满分校验与导出 PDF）
+2. 浏览器直接改字版 HTML（支持页面实时改字、换照片、自动排版、本地暂存、导出纯净 HTML）
+3. `方案2_逐块复制定稿文本.txt`（用于手动复制到 Canva / Word）
+
+## 内联格式标记（安全子集）
+
+所有文本字符串会自动做 HTML 转义防止注入，仅支持以下两种轻量内联标记：
+- `**加粗关键词**` → 渲染为 `<strong>加粗关键词</strong>`（纯文本版自动去掉 `**`）
+- `` `代码或算子` `` → 渲染为 `<code>代码或算子</code>`（纯文本版自动去掉反引号）
+
+## 双模式 `theme` 配置
+
+| 字段 | 可选值 | 说明 |
+| --- | --- | --- |
+| `theme.mode` | `"boss-cn"`（默认） / `"bigtech-us"` | `"boss-cn"` 为直聘高密度黑白 2–3 页版；`"bigtech-us"` 为硅谷/大厂极简 1 页版 |
+| `theme.showPhoto` | `true` / `false` | `boss-cn` 默认 `true`（显示右上角证件照/占位）；`bigtech-us` 默认 `false` |
+| `theme.educationPosition` | `"bottom"` / `"top"` | 未填时：`boss-cn` 默认 `"bottom"`（沉底）；`bigtech-us` 默认 `"top"`（置顶） |
+| `theme.includeSelfEvaluation` | `true` / `false` | 未填时：`boss-cn` 默认 `true`；`bigtech-us` 默认 `false`（去掉自我评价省空间） |
+| `theme.fontSizePt` | 数字（如 `9.4` / `8.8`） | 正文字号（`boss-cn` 默认 `9.4`，`bigtech-us` 默认 `8.8`；编辑器内支持 `A-`/`A+` 实时微调） |
+| `theme.lineHeight` | 数字（如 `1.46` / `1.35`） | 正文行距（`boss-cn` 默认 `1.46`，`bigtech-us` 默认 `1.35`） |
+
+> **照片嵌入**：可在 `contact` 中选填 `photoPath`（本地相对/绝对图片路径，构建时自动转 Base64 内嵌）或 `photoDataUrl`，留空时编辑器内可一键点击上传或隐藏照片位。
+
+## 完整示例结构
+
+```json
+{
+  "outputFileName": "机器视觉工程师-林辰",
+  "name": "林辰",
+  "targetRole": "机器视觉开发工程师 / C# 上位机软件工程师",
+  "contact": {
+    "phone": "138-0013-8000",
+    "email": "linchen_dev@163.com",
+    "location": "苏州 / 无锡 / 长三角（可出差）",
+    "english": "大学英语六级（CET-6）",
+    "honors": "蓝桥杯省三等奖 / C1 驾驶证",
+    "github": "https://github.com/linchen-dev"
+  },
+  "summary": "2-4 行高密度技术定位摘要，支持 **加粗**。",
+  "skills": [
+    { "label": "视觉算法平台", "detail": "熟练应用 **Cognex VisionPro 9.x**、**MVTec Halcon 22.11** ..." }
+  ],
+  "projects": [
+    {
+      "title": "一、项目名称",
+      "techStack": "VisionMaster 4.2 + C# WPF + Modbus TCP",
+      "intro": "可选，1 句话说明物料尺寸、痛点与检测目标。",
+      "bullets": [
+        "**光学与硬件设计：** ...",
+        "**混合算法与防呆：** ...",
+        "**上位机与实测结果：** ..."
+      ]
+    }
+  ],
+  "experience": [
+    {
+      "org": "工业机器视觉与上位机软件开发专项实训（全脱产）",
+      "period": "2026.07 – 2026.11 ｜ 机器视觉开发方向",
+      "bullets": [
+        "**方案评估与光学选型：** ..."
+      ]
+    }
+  ],
+  "education": {
+    "school": "某省属理工本科院校",
+    "major": "数据科学与大数据技术",
+    "degree": "全日制本科",
+    "period": "2023.09 – 2027.06",
+    "courses": "数据结构与算法、计算机网络、数字图像处理、C# 程序设计、数据库原理。",
+    "honors": "大学英语六级（**CET-6**，可无障碍阅读英文原版 SDK 手册） ｜ **蓝桥杯省三等奖** ｜ **C1 驾驶证（手动挡）**"
+  },
+  "selfEvaluation": [
+    { "label": "执行力与时间观念强", "detail": "..." }
+  ],
+  "theme": {
+    "mode": "boss-cn",
+    "fontSizePt": 9.4,
+    "lineHeight": 1.46
+  }
+}
+```

@@ -1,0 +1,88 @@
+{
+  "outputFileName": "机器视觉研发工程师-林辰-大厂一页版",
+  "name": "林辰",
+  "targetRole": "机器视觉算法与应用开发工程师（C# / Halcon / VisionPro）",
+  "contact": {
+    "phone": "138-0013-8000",
+    "email": "linchen.dev@gmail.com",
+    "location": "上海 / 苏州",
+    "english": "CET-6",
+    "github": "https://github.com/linchen-dev"
+  },
+  "summary": "专注 **2D 工业视觉测量、定位引导与 C# 上位机并发架构**；主导搭建多光场深度学习混合检测与亚像素几何计量系统，熟悉 VisionPro / Halcon / VisionMaster 及 TCP / Modbus TCP / S7 工业通信，具备从光学选型到连续 1000 次压测交付的工程闭环经验。",
+  "skills": [
+    {
+      "label": "视觉与算法",
+      "detail": "Cognex VisionPro 9.x（PatMax、OCRMax）、MVTec Halcon 22.11（Metrology、差异模型、极坐标）、海康 VisionMaster 4.2（DL 分割/分类）"
+    },
+    {
+      "label": "语言与并发",
+      "detail": "C#（WPF / WinForm、`BlockingCollection`、`SemaphoreSlim`、`Dispose` 非托管句柄管理）、Python、SQLite / MySQL"
+    },
+    {
+      "label": "光学与标定",
+      "detail": "5MP/12MP 面阵相机与双远心镜头选型、4 路分时频闪打光、交叉偏振、九点标定、旋转中心最小二乘拟合、编码器硬件锁存"
+    },
+    {
+      "label": "通信与工程",
+      "detail": "TCP/IP Socket、Modbus TCP、西门子 S7.Net、PLC/SCARA 互锁防撞、Git、Linux 基础运维（CET-6 无障碍读英文 SDK）"
+    }
+  ],
+  "projects": [
+    {
+      "title": "3C 金属小件多光场深度学习外观缺陷分级系统",
+      "techStack": "VisionMaster 4.2 + C# WPF + Modbus TCP",
+      "bullets": [
+        "针对 70×50×3mm 阳极铝与拉丝不锈钢高反光痛点，选型 12MP 彩色万兆网相机 + 50mm 镜头（单像素 **0.02mm**），设计背光/低角/同轴/环形漫射 4 路分时频闪，消除单一光源漏检。",
+        "在深度学习分割前串联**差异模型**压制正常拉丝纹理，并用传统亚像素卡尺复测 mm 级缺口；C# WPF 落地 `SemaphoreSlim` 锁与 1100ms 超时熔断，50 件盲测 + 1000 次压测实现 **0.10mm** 划伤检出率 **≥95%**、过杀率 **≤5%**、节拍 **≤1.1s**。"
+      ]
+    },
+    {
+      "title": "3C 智能穿戴中框与 FPC 双相机引导及 UVW 对位贴合系统",
+      "techStack": "VisionPro 9.x + C# WinForm + S7.Net",
+      "bullets": [
+        "构建上 5MP+25mm（40.7μm/px）俯拍与下 5MP+0.3× 双远心（11.5μm/px）仰拍架构，消除吸嘴悬空微翘透视误差；实现九点标定、6–12 点旋转中心拟合及黄金样件跨站转换。",
+        "补齐 C# 与西门子 PLC 多工位互锁防撞逻辑并开发换吸嘴复标向导；实测下相机重复性 **±5μm**，全链路 RSS 总误差 **27.3μm**，贴合精度 **≤±0.05mm**，节拍 **≤1.35s**。"
+      ]
+    },
+    {
+      "title": "精密法兰盘亚像素测量 & 400mm/s 传送带动态飞拍随动抓取",
+      "techStack": "Halcon 22.11 + VisionPro 9.x + TCP Socket",
+      "bullets": [
+        "法兰盘测量（12MP + 0.11× 远心）：排查定位块遮挡背光隐患并改为可退让靠边 + 三点陶瓷支撑，采用 `geotukey` 圆拟合与 Metrology 单句柄防泄漏，20 次复夹位置度 **φ0.03mm**、重复性 **3σ≤±0.010mm**、节拍 **≤1.0s**。",
+        "高速飞拍（5MP + 50μs 过驱 + 2000PPR 编码器）：以方向矢量标定与 `BlockingCollection` 异步队列抗皮带变速漂移，运动模糊 **0.214px**，追踪误差 **0.103mm**，节拍 **≥90 pcs/min**。"
+      ]
+    },
+    {
+      "title": "包装箱标签 OCR 与条码防重码追溯系统（VisionPro + 异步 MES）",
+      "techStack": "VisionPro 9.x + C# WinForm + SQLite",
+      "bullets": [
+        "配置白光交叉偏振抑覆膜反光与挡停静拍，结合 PatMax+Fixture 纠偏、OCRMax/CogIDTool 交叉校验及 100ms 异步 MES/SQLite 防重码，节拍 **≤1.3s/件**。"
+      ]
+    }
+  ],
+  "experience": [
+    {
+      "org": "工业机器视觉与上位机系统研发实践（项目实训）",
+      "period": "2026.07 – 2026.11",
+      "bullets": [
+        "完成相机/镜头/光源选型核算、传统与深度学习混合算法搭建、C# WinForm/WPF 上位机（良率看板、配方、通信互锁）开发，以及非托管句柄释放与 DirectShow 虚拟采图联调验证。"
+      ]
+    }
+  ],
+  "education": {
+    "school": "某省属理工本科院校",
+    "major": "数据科学与大数据技术",
+    "degree": "全日制本科",
+    "period": "2023.09 – 2027.06",
+    "courses": "数据结构与算法、计算机网络、数据库原理、面向对象程序设计（C#）、Python。",
+    "honors": "**CET-6**（无障碍读英文 SDK） ｜ **蓝桥杯省三等奖** ｜ **C1 驾照**"
+  },
+  "theme": {
+    "mode": "bigtech-us",
+    "educationPosition": "top",
+    "includeSelfEvaluation": false,
+    "fontSizePt": 8.6,
+    "lineHeight": 1.33
+  }
+}

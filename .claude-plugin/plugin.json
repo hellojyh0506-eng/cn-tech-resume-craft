@@ -1,0 +1,23 @@
+{
+  "name": "cn-tech-resume-craft",
+  "version": "1.0.0",
+  "description": "Chinese engineering resume crafting & offline ATS/HR scoring skill (Boss Zhipin 2-3p + Big-Tech 1p dual modes, cross-AI memory prompt, Canva-to-HTML replication, zero npm dependencies).",
+  "author": {
+    "name": "hellojyh0506-eng",
+    "url": "https://github.com/hellojyh0506-eng"
+  },
+  "homepage": "https://github.com/hellojyh0506-eng/cn-tech-resume-craft",
+  "repository": "https://github.com/hellojyh0506-eng/cn-tech-resume-craft",
+  "license": "MIT",
+  "keywords": [
+    "resume",
+    "cv",
+    "ats",
+    "chinese-resume",
+    "boss-zhipin",
+    "engineering-resume",
+    "career",
+    "skill"
+  ],
+  "skills": "./skills/"
+}

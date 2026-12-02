@@ -1,0 +1,6 @@
+dist/
+output/
+*.pdf
+*.tmp
+.DS_Store
+Thumbs.db
