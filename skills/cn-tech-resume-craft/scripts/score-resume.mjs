@@ -289,9 +289,43 @@ export function auditResumeHtml(html, opts = {}) {
     }
   }
 
-  const lowBallOrCliche = text.match(/现场调试|驻厂调机|精通一切|效果显著|团队荣誉感强|全面赋能/g);
+  const lowBallOrCliche = text.match(/现场调试|驻厂调机|精通一切|效果显著|团队荣誉感强|全面赋能|深度赋能|打造闭环|高可用闭环|颠覆性|善用\s*AI\s*工具|卓越的跨团队/g);
   if (lowBallOrCliche) {
-    addHr('cliche-or-lowball', 'warning', `Avoid cliché or role-devaluing term(s): ${[...new Set(lowBallOrCliche)].join(', ')}`);
+    addHr('cliche-or-lowball', 'warning', `Avoid cliché, AI buzzwords, or role-devaluing term(s): ${[...new Set(lowBallOrCliche)].join(', ')}`);
+  }
+
+  // Anti-AI-smell checks: inline bold spam in body text, robotic colon subheadings, repeated credentials
+  const strippedHtml = stripNonContentRegions(html);
+  const bodyBlocks = [
+    ...strippedHtml.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi),
+    ...strippedHtml.matchAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi),
+  ];
+  let inlineBoldCount = 0;
+  let colonSubheadingCount = 0;
+  for (const m of bodyBlocks) {
+    const inner = m[1];
+    const boldHits = inner.match(/<(?:strong|b)\b/gi);
+    if (boldHits) inlineBoldCount += boldHits.length;
+    const itemText = collapse(decodeBasicEntities(inner.replace(/<[^>]+>/g, ' ')));
+    if (/^[\u4e00-\u9fa5A-Za-z0-9/+#、与及和（）()\s-]{2,14}[：:]/.test(itemText)) {
+      colonSubheadingCount += 1;
+    }
+  }
+  if (inlineBoldCount >= 4) {
+    addHr('ai-bold-spam', 'warning', `Detected ${inlineBoldCount} inline bold tags inside body text; real engineering resumes keep body copy regular weight (strong AI-generated smell).`);
+  }
+  if (colonSubheadingCount >= 6) {
+    addHr('ai-colon-subheading-spam', 'warning', `Detected ${colonSubheadingCount} bullets starting with robotic 'Label：' colon subheadings; rewrite into natural direct engineering sentences.`);
+  }
+
+  const repeatedTokens = [];
+  for (const tok of ['CET-6', 'C1', '蓝桥杯']) {
+    const escapedTok = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const hits = (text.match(new RegExp(escapedTok, 'gi')) || []).length;
+    if (hits >= 3) repeatedTokens.push(`${tok}(x${hits})`);
+  }
+  if (repeatedTokens.length) {
+    addHr('repeated-credential-spam', 'warning', `Credential token(s) repeated >= 3 times (${repeatedTokens.join(', ')}); state each certificate once to avoid padding.`);
   }
 
   if (/普通话二[甲乙]/.test(text)) {

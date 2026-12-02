@@ -1,5 +1,15 @@
 # Changelog
 
+## v1.7.0 (2026-12-02)
+
+### Full Anti-AI-Smell Overhaul & Visual Hierarchy Refinement
+- **Zero inline body bolding (`build-resume.mjs`, `SKILL.md`, `cn-resume-rules.md`)**: Stripped inline `**bold**` markers from body copy by default (`theme.allowInlineBold: false`) and removed hardcoded `<strong>` wrappers inside skills, project intro/bullets, education details, contact field labels, and self-evaluation — keeping bold strictly on structural anchors (name, section ribbons, project/org/school titles) like authentic human-crafted Word/Canva resumes.
+- **Automated anti-AI-smell linting (`score-resume.mjs`)**: Added deterministic detection for `ai-bold-spam` (>= 4 inline `<strong>/<b>` tags in body copy), `ai-colon-subheading-spam` (>= 6 robotic `Label：` bullet prefixes), `repeated-credential-spam` (same certificate like `CET-6`/`C1` repeated >= 3 times), and expanded cliché/AI-buzzword detection.
+- **Visual hierarchy & proportion polish (`boss-cn` & `bigtech-us`)**:
+  - Removed the redundant double black horizontal bar between `.top-banner` and `个人信息`; softened `.cv-role` and `.sec-en` subtitle weights and lightened right-aligned `.item-meta` tech-stack/period weights to contrast cleanly with bold titles;
+  - Switched `boss-cn` skills, experience, and self-evaluation to clean numbered lists (`ol.num-list`) supporting optional/empty `label` (`label: ""`) for natural engineering sentences, and calibrated ID photo frame to `22mm × 29mm`.
+- **Rewritten sample JSONs (`examples/sample-resume.json`, `examples/sample-resume-bigtech.json`)**: Rewritten into natural direct engineering sentences with zero inline bolding, zero robotic colon subheadings, zero credential repetition, and unified operator/spacing punctuation.
+
 ## v1.6.0 (2026-12-02)
 
 ### Natural Resume Typography, Canva Icons & Crash-Safe Browser Persistence

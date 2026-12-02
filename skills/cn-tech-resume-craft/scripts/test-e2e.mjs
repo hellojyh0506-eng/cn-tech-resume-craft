@@ -134,6 +134,10 @@ try {
     assert.ok(!codeCssMatch[1].includes('#f3f4f6') && !codeCssMatch[1].includes('#f5f5f5'), 'boss-cn code must not render gray box background');
     assert.ok(pureHtml.includes('个人信息') && pureHtml.includes('Personal information'), 'boss-cn missing 个人信息 header');
     assert.ok(pureHtml.includes('<svg class="info-icon"') && pureHtml.includes('aria-hidden="true"'), 'boss-cn missing inline monochrome SVG contact icons');
+    const bodyMatch = pureHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    assert.ok(bodyMatch, 'Missing body in boss-cn pure HTML');
+    const inlineBoldMatches = [...bodyMatch[1].matchAll(/<(?:p|li)\b[^>]*>[\s\S]*?<(?:strong|b)\b[\s\S]*?<\/(?:p|li)>/gi)];
+    assert.equal(inlineBoldMatches.length, 0, `boss-cn body must not contain inline bold tags inside <p>/<li>, found ${inlineBoldMatches.length}`);
   });
 
   test('3b. Mode 1 (boss-cn) scores 100/100 Grade A with 0 ATS/HR issues & 100% keywords', () => {
@@ -372,6 +376,10 @@ try {
     assert.ok(!codeCssMatch[1].includes('#f5f5f5') && !codeCssMatch[1].includes('#f3f4f6'), 'bigtech-us code must not render gray box background');
     assert.ok(!pureHtml.includes('一寸证件照'), 'bigtech-us must not render ID photo slot');
     assert.ok(!pureHtml.includes('自我评价'), 'bigtech-us must omit Self-evaluation by default');
+    const bodyMatch = pureHtml.match(/<body[^>]*>([\s\S]*?)<\/body>/i);
+    assert.ok(bodyMatch, 'Missing body in bigtech-us pure HTML');
+    const inlineBoldMatches = [...bodyMatch[1].matchAll(/<(?:p|li)\b[^>]*>[\s\S]*?<(?:strong|b)\b[\s\S]*?<\/(?:p|li)>/gi)];
+    assert.equal(inlineBoldMatches.length, 0, `bigtech-us body must not contain inline bold tags inside <p>/<li>, found ${inlineBoldMatches.length}`);
     const editorHtml = readFileSync(builtBigTech.editorPath, 'utf8');
     assert.ok(!editorHtml.includes('id="btnPhoto"'), 'bigtech-us editor should omit photo upload button');
   });
@@ -458,7 +466,15 @@ try {
         <h2 class="section-title">教育背景 Education</h2>
         <h2 class="section-title">自我评价 Self-evaluation</h2>
         <p>姓名：张三 出生年月：2004年5月 手机：13812345678 邮箱：zhangsan@gmail.com 意向城市：苏州</p>
-        <p>期望薪资：15k 工作年限：2年 普通话二乙 一寸证件照替换区 全脱产 培训班 熟悉 OpenClash 和 现场调试，精通一切。</p>
+        <p>期望薪资：15k 工作年限：2年 普通话二乙 一寸证件照替换区 全脱产 培训班 熟悉 OpenClash 和 现场调试，精通一切。CET-6 CET-6 CET-6。</p>
+        <ul>
+          <li><strong>光学选型：</strong>采用 <strong>相机</strong> 与 <strong>镜头</strong>。</li>
+          <li><strong>算法开发：</strong>使用 <strong>算法</strong> 模块。</li>
+          <li><strong>软件架构：</strong>采用多线程队列。</li>
+          <li><strong>标定引导：</strong>完成九点标定。</li>
+          <li><strong>现场调试：</strong>排查通信异常。</li>
+          <li><strong>总结输出：</strong>沉淀方案手册。</li>
+        </ul>
         <p>${'占位文本 '.repeat(60)}</p>
       </body></html>`;
     const badFile = join(workTmp, 'bad-hr.html');
@@ -467,7 +483,12 @@ try {
     const pBoss = spawnSync(process.execPath, [join(__dirname, 'score-resume.mjs'), badFile, '--mode', 'boss-cn', '--json'], { encoding: 'utf8' });
     assert.equal(pBoss.status, 1);
     const bossIds = new Set(JSON.parse(pBoss.stdout).hrAudit.issues.map(i => i.id));
-    for (const id of ['forbidden-header-fields', 'sensitive-terms', 'age-exposed', 'phone-unformatted', 'gmail-domestic-risk', 'cliche-or-lowball', 'low-value-cert', 'bootcamp-phrasing', 'placeholder-photo-slot', 'hardcoded-target-city', 'low-quantification']) {
+    for (const id of [
+      'forbidden-header-fields', 'sensitive-terms', 'age-exposed', 'phone-unformatted',
+      'gmail-domestic-risk', 'cliche-or-lowball', 'low-value-cert', 'bootcamp-phrasing',
+      'placeholder-photo-slot', 'hardcoded-target-city', 'low-quantification',
+      'ai-bold-spam', 'ai-colon-subheading-spam', 'repeated-credential-spam',
+    ]) {
       assert.ok(bossIds.has(id), `Expected boss-cn HR check to catch ${id}`);
     }
 

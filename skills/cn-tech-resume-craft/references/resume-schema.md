@@ -5,11 +5,11 @@
 2. 浏览器直接改字版 HTML（支持页面实时改字、换照片、自动排版、本地暂存、导出纯净 HTML）
 3. `方案2_逐块复制定稿文本.txt`（用于手动复制到 Canva / Word）
 
-## 内联格式标记（安全子集）
+## 内联格式标记与去 AI 味默认规范
 
-所有文本字符串会自动做 HTML 转义防止注入，仅支持以下两种轻量内联标记：
-- `**加粗关键词**` → 渲染为 `<strong>加粗关键词</strong>`（纯文本版自动去掉 `**`）
-- `` `代码或算子` `` → 渲染为 `<code>代码或算子</code>`（纯文本版自动去掉反引号）
+所有文本字符串会自动做 HTML 转义防止注入：
+- 默认情况下（`theme.allowInlineBold` 未设为 `true`），正文**禁止行内加粗**——构建器会自动剥除 `**...**` 与反引号，保证正文、技能、项目条目与真实人类工程简历一样保持统一常规字重；`skills[].label` 与 `selfEvaluation[].label` 均设为可选项，推荐留空 `""` 直接写自然工程句式（由页面自动编号 `1. 2. 3.`），避免出现 AI 感强烈的“冒号小标题”与加粗堆砌。
+- 仅当某个特殊复刻模板确实需要极少量行内加粗时，才显式配置 `"allowInlineBold": true`。
 
 ## 双模式与自定义模板配置
 
@@ -18,6 +18,7 @@
 | `theme.mode` | `"boss-cn"`（默认） / `"bigtech-us"` | `"boss-cn"` 为直聘高密度 2–3 页版；`"bigtech-us"` 为硅谷/大厂极简 1 页版 |
 | `theme.customCssPath` | CSS 文件路径 | 可选，把 F12 提取的自定义外部模板 CSS 注入纯净 HTML 与浏览器可编辑版，绝不丢失编辑器能力 |
 | `theme.showPhoto` | `true` / `false` | `boss-cn` 默认 `true`（显示右上角证件照/占位）；`bigtech-us` 默认 `false` |
+| `theme.allowInlineBold` | `false`（默认） / `true` | 默认关闭正文行内加粗，彻底消除 AI 满屏加粗感；仅结构性标题加粗 |
 | `theme.educationPosition` | `"bottom"` / `"top"` | 强校/强一本/985/211/硕博/大厂校招设 `"top"` 第一页突出；普通院校设 `"bottom"` 沉底 |
 | `theme.experiencePosition` | `"bottom"` / `"top"` | 有真实全职工作/名企实习设 `"top"` 置前；以项目实训为主默认 `"bottom"` |
 | `theme.experienceTitle` | `"工作经历"` / `"专业实践经历"` | 默认：`experiencePosition: "top"` 时为 `"工作经历"`，否则为 `"专业实践经历"` |

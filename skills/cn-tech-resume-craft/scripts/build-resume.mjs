@@ -52,11 +52,12 @@ function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
-function renderInlineMarkup(raw) {
-  const escaped = escapeHtml(raw);
-  return escaped
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/`([^`]+)`/g, '<code>$1</code>');
+function renderInlineMarkup(raw, allowInlineBold = false) {
+  const cleaned = allowInlineBold ? String(raw) : String(raw).replace(/\*\*([^*]+)\*\*/g, '$1');
+  const escaped = escapeHtml(cleaned);
+  return allowInlineBold
+    ? escaped.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/`([^`]+)`/g, '<code>$1</code>')
+    : escaped.replace(/`([^`]+)`/g, '$1');
 }
 
 function stripInlineMarkup(raw) {
@@ -253,6 +254,21 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       color: #111827;
     }
 
+    ol.num-list {
+      padding-left: 18px;
+    }
+
+    ol.num-list li {
+      margin-bottom: 2px;
+      padding-left: 2px;
+      line-height: inherit;
+    }
+
+    ol.num-list li::marker,
+    ul.clean-list li::marker {
+      color: #52525b;
+    }
+
     .project-card {
       margin-bottom: 5px;
       break-inside: avoid;
@@ -267,7 +283,7 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap: 8px;
+      gap: 14px;
       margin-bottom: 1.5px;
     }
 
@@ -278,9 +294,9 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     .item-meta {
-      font-size: 94%;
-      font-weight: 600;
-      color: #4b5563;
+      font-size: 92%;
+      font-weight: 400;
+      color: #52525b;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -306,11 +322,23 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       margin-bottom: 1.5px;
     }
 
+    .edu-period {
+      font-weight: 400;
+      font-size: 94%;
+      color: #52525b;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .edu-detail {
       font-size: 98%;
       color: #1f2937;
       margin-bottom: 1.5px;
-    }
+    }${theme.allowInlineBold ? '' : `
+
+    .summary-text strong, .clean-list strong, .num-list strong, .proj-sub strong, .edu-detail strong {
+      font-weight: inherit;
+    }`}
 
     @media print {
       html, body {
@@ -333,18 +361,18 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       display: flex;
       justify-content: space-between;
       align-items: flex-end;
-      padding-bottom: 7px;
-      border-bottom: 2.5px solid #111111;
-      margin-bottom: 8px;`;
+      padding-bottom: 2px;
+      border-bottom: none;
+      margin-bottom: 10px;`;
   const nameColor = '#111827';
-  const roleColor = '#1f2937';
+  const roleColor = '#374151';
   const ringColor = '#374151';
   const sectionTitleCss = `
       display: flex;
       align-items: flex-end;
       gap: 10px;
-      border-bottom: 1.5px solid #111111;
-      margin-bottom: 7.5px;
+      border-bottom: 1.25px solid #18181b;
+      margin-bottom: 7px;
       break-after: avoid;
       page-break-after: avoid;`;
   const secBadgeCss = `
@@ -357,10 +385,11 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       clip-path: polygon(0 0, calc(100% - 10px) 0, 100% 100%, 0 100%);
       letter-spacing: 0.6px;`;
   const secEnCss = `
-      font-size: 90%;
-      font-weight: 600;
-      color: #4b5563;
-      padding-bottom: 2px;`;
+      font-size: 88%;
+      font-weight: 400;
+      color: #52525b;
+      padding-bottom: 2px;
+      letter-spacing: 0.3px;`;
 
   return `
     @page {
@@ -413,7 +442,7 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     .cv-name {
-      font-size: 2.15em;
+      font-size: 2.1em;
       font-weight: 700;
       letter-spacing: 2px;
       color: ${nameColor};
@@ -421,8 +450,8 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     .cv-role {
-      font-size: 1.18em;
-      font-weight: 700;
+      font-size: 1.1em;
+      font-weight: 500;
       color: ${roleColor};
     }
 
@@ -462,7 +491,7 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 16px;
+      gap: 18px;
       margin-bottom: 0;
     }
 
@@ -470,7 +499,7 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       flex: 1;
       display: flex;
       flex-direction: column;
-      gap: 5.5px;
+      gap: 7px;
     }
 
     .info-row {
@@ -500,8 +529,8 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     .info-label {
-      font-weight: 700;
-      color: #111827;
+      font-weight: 400;
+      color: #374151;
     }
 
     .info-item a {
@@ -510,8 +539,8 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     .cv-photo-slot {
-      width: 24mm;
-      height: 32mm;
+      width: 22mm;
+      height: 29mm;
       border: 1px solid #cbd5e1;
       background: #f8fafc;
       display: flex;
@@ -525,8 +554,8 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     .cv-photo {
-      width: 24mm;
-      height: 32mm;
+      width: 22mm;
+      height: 29mm;
       object-fit: cover;
       border: 1px solid #cbd5e1;
       display: block;
@@ -534,7 +563,7 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     .section {
-      margin-bottom: 11px;
+      margin-bottom: 11.5px;
     }
 
     .section-title {${sectionTitleCss}
@@ -569,9 +598,24 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       color: #111827;
     }
 
+    ol.num-list {
+      padding-left: 18px;
+    }
+
+    ol.num-list li {
+      margin-bottom: 3.5px;
+      padding-left: 2px;
+      line-height: inherit;
+    }
+
+    ol.num-list li::marker,
+    ul.clean-list li::marker {
+      color: #52525b;
+    }
+
     .project-card {
-      margin-bottom: 9.5px;
-      padding-bottom: 7px;
+      margin-bottom: 10.5px;
+      padding-bottom: 8px;
       border-bottom: 1px dashed #d8dde3;
       break-inside: avoid;
       page-break-inside: avoid;
@@ -587,20 +631,20 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       display: flex;
       justify-content: space-between;
       align-items: baseline;
-      gap: 10px;
+      gap: 14px;
       margin-bottom: 3.5px;
     }
 
     .item-title {
-      font-size: 1.04em;
+      font-size: 1.03em;
       font-weight: 700;
       color: #111827;
     }
 
     .item-meta {
-      font-size: 92%;
-      font-weight: 600;
-      color: #4b5563;
+      font-size: 90%;
+      font-weight: 400;
+      color: #52525b;
       white-space: nowrap;
       flex-shrink: 0;
     }
@@ -630,6 +674,14 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       margin-bottom: 3.5px;
     }
 
+    .edu-period {
+      font-weight: 400;
+      font-size: 94%;
+      color: #52525b;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
     .edu-detail {
       font-size: 96%;
       color: #2c323b;
@@ -638,7 +690,11 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
 
     .edu-detail strong {
       color: #111827;
-    }
+    }${theme.allowInlineBold ? '' : `
+
+    .summary-text strong, .clean-list strong, .num-list strong, .proj-sub strong, .edu-detail strong {
+      font-weight: inherit;
+    }`}
 
     @media print {
       html, body {
@@ -778,6 +834,8 @@ ${buildContactRows(data)}
 }
 
 function buildCvBodyHtml(data, mode, interactive = false, baseDir = null) {
+  const allowInlineBold = data?.theme?.allowInlineBold === true;
+  const renderBody = text => renderInlineMarkup(text, allowInlineBold);
   const eduPos = data?.theme?.educationPosition || (mode === 'bigtech-us' ? 'top' : 'bottom');
   const expPos = data?.theme?.experiencePosition || 'bottom';
   const expTitle = data?.theme?.experienceTitle || (expPos === 'top' ? '工作经历' : '专业实践经历');
@@ -793,16 +851,21 @@ function buildCvBodyHtml(data, mode, interactive = false, baseDir = null) {
     ? `
     <div class="section">
       ${sectionTitleHtml(mode, '核心摘要', 'Summary')}
-      <p class="summary-text">${renderInlineMarkup(data.summary)}</p>
+      <p class="summary-text">${renderBody(data.summary)}</p>
     </div>`
     : '';
 
+  const skillListTag = mode === 'boss-cn' ? 'ol' : 'ul';
+  const skillListClass = mode === 'boss-cn' ? 'num-list' : 'clean-list';
   const skillsHtml = `
     <div class="section">
       ${sectionTitleHtml(mode, '专业技能', 'Skills')}
-      <ul class="clean-list">
-${data.skills.map(s => `        <li><strong>${escapeHtml(s.label)}：</strong>${renderInlineMarkup(s.detail)}</li>`).join('\n')}
-      </ul>
+      <${skillListTag} class="${skillListClass}">
+${data.skills.map(s => {
+  const prefix = s.label && String(s.label).trim() ? `${escapeHtml(String(s.label).trim())}：` : '';
+  return `        <li>${prefix}${renderBody(s.detail)}</li>`;
+}).join('\n')}
+      </${skillListTag}>
     </div>`;
 
   const projectsHtml = `
@@ -810,9 +873,9 @@ ${data.skills.map(s => `        <li><strong>${escapeHtml(s.label)}：</strong>${
       ${sectionTitleHtml(mode, '项目经历', 'Projects')}
 ${data.projects.map(p => {
   const introBlock = p.intro
-    ? `\n        <div class="proj-sub"><strong>项目介绍：</strong>${renderInlineMarkup(p.intro)}</div>`
+    ? `\n        <div class="proj-sub">项目介绍：${renderBody(p.intro)}</div>`
     : '';
-  const bulletsBlock = (p.bullets || []).map(b => `          <li>${renderInlineMarkup(b)}</li>`).join('\n');
+  const bulletsBlock = (p.bullets || []).map(b => `          <li>${renderBody(b)}</li>`).join('\n');
   return `      <div class="project-card">
         <div class="item-header">
           <div class="item-title">${escapeHtml(p.title)}</div>
@@ -831,14 +894,14 @@ ${bulletsBlock}
     <div class="section exp-block">
       ${sectionTitleHtml(mode, expTitle, 'Experience')}
 ${expList.map(exp => {
-  const bullets = (exp.bullets || []).map(b => `        <li>${renderInlineMarkup(b)}</li>`).join('\n');
+  const bullets = (exp.bullets || []).map(b => `        <li>${renderBody(b)}</li>`).join('\n');
   return `      <div class="item-header">
         <div class="item-title">${escapeHtml(exp.org)}</div>
         <div class="item-meta">${escapeHtml(exp.period || '')}</div>
       </div>
-      <ul class="clean-list">
+      <${skillListTag} class="${skillListClass}">
 ${bullets}
-      </ul>`;
+      </${skillListTag}>`;
 }).join('\n')}
     </div>`
     : '';
@@ -846,18 +909,21 @@ ${bullets}
   const edu = data.education;
   const eduTitleLeft = [edu.school, edu.major, edu.degree].filter(Boolean).map(escapeHtml).join(' ｜ ');
   const coursesHtml = edu.courses
-    ? `\n      <div class="edu-detail"><strong>主修课程：</strong>${renderInlineMarkup(edu.courses)}</div>`
+    ? `\n      <div class="edu-detail">主修课程：${renderBody(edu.courses)}</div>`
     : '';
   const honorsHtml = edu.honors
-    ? `\n      <div class="edu-detail"><strong>荣誉与资质：</strong>${renderInlineMarkup(edu.honors)}</div>`
+    ? `\n      <div class="edu-detail">荣誉与资质：${renderBody(edu.honors)}</div>`
     : '';
+
+  const eduHeadingZh = edu.honors ? '教育背景与荣誉资质' : '教育背景';
+  const eduHeadingEn = edu.honors ? 'Education & Certifications' : 'Education';
 
   const eduHtml = `
     <div class="section edu-block">
-      ${sectionTitleHtml(mode, '教育背景与荣誉资质', 'Education & Certifications')}
+      ${sectionTitleHtml(mode, eduHeadingZh, eduHeadingEn)}
       <div class="edu-line">
         <span>${eduTitleLeft}</span>
-        <span>${escapeHtml(edu.period || '')}</span>
+        <span class="edu-period">${escapeHtml(edu.period || '')}</span>
       </div>${coursesHtml}${honorsHtml}
     </div>`;
 
@@ -866,9 +932,12 @@ ${bullets}
     ? `
     <div class="section exp-block">
       ${sectionTitleHtml(mode, '自我评价', 'Self-evaluation')}
-      <ul class="clean-list">
-${selfList.map(item => `        <li><strong>${escapeHtml(item.label)}：</strong>${renderInlineMarkup(item.detail)}</li>`).join('\n')}
-      </ul>
+      <${skillListTag} class="${skillListClass}">
+${selfList.map(item => {
+  const prefix = item.label && String(item.label).trim() ? `${escapeHtml(String(item.label).trim())}：` : '';
+  return `        <li>${prefix}${renderBody(item.detail)}</li>`;
+}).join('\n')}
+      </${skillListTag}>
     </div>`
     : '';
 
@@ -1393,7 +1462,7 @@ function renderEditorShell({
             }
             continue;
           }
-          const listItems = Array.from(el.querySelectorAll('ul > li'));
+          const listItems = Array.from(el.querySelectorAll('ul > li, ol > li'));
           if (listItems.length > 0) {
             units.push({ startEl: titleEl || listItems[0], endEl: listItems[0] });
             for (let j = 1; j < listItems.length; j++) {
@@ -1874,8 +1943,11 @@ export function buildPlainText(data, modeOverride) {
   lines.push('====================================================================');
   lines.push('【专业技能 Skills】');
   lines.push('====================================================================');
-  for (const s of data.skills) {
-    lines.push(`• ${s.label}：${stripInlineMarkup(s.detail)}`);
+  for (let idx = 0; idx < data.skills.length; idx++) {
+    const s = data.skills[idx];
+    const prefix = s.label && String(s.label).trim() ? `${String(s.label).trim()}：` : '';
+    const bulletLead = mode === 'boss-cn' ? `${idx + 1}. ` : '• ';
+    lines.push(`${bulletLead}${prefix}${stripInlineMarkup(s.detail)}`);
   }
 
   lines.push('');
@@ -1898,8 +1970,10 @@ export function buildPlainText(data, modeOverride) {
     lines.push('====================================================================');
     for (const exp of data.experience) {
       lines.push(`${exp.org}${exp.period ? ` ｜ ${exp.period}` : ''}`);
-      for (const b of exp.bullets || []) {
-        lines.push(`• ${stripInlineMarkup(b)}`);
+      const expBullets = exp.bullets || [];
+      for (let idx = 0; idx < expBullets.length; idx++) {
+        const bulletLead = mode === 'boss-cn' ? `${idx + 1}. ` : '• ';
+        lines.push(`${bulletLead}${stripInlineMarkup(expBullets[idx])}`);
       }
     }
   }
@@ -1907,7 +1981,7 @@ export function buildPlainText(data, modeOverride) {
   const edu = data.education;
   lines.push('');
   lines.push('====================================================================');
-  lines.push('【教育背景与荣誉资质 Education & Certifications】');
+  lines.push(`【${edu.honors ? '教育背景与荣誉资质 Education & Certifications' : '教育背景 Education'}】`);
   lines.push('====================================================================');
   lines.push([edu.school, edu.major, edu.degree, edu.period].filter(Boolean).join(' ｜ '));
   if (edu.courses) lines.push(`主修课程：${stripInlineMarkup(edu.courses)}`);
@@ -1918,8 +1992,11 @@ export function buildPlainText(data, modeOverride) {
     lines.push('====================================================================');
     lines.push('【自我评价 Self-evaluation】');
     lines.push('====================================================================');
-    for (const item of data.selfEvaluation) {
-      lines.push(`• ${item.label}：${stripInlineMarkup(item.detail)}`);
+    for (let idx = 0; idx < data.selfEvaluation.length; idx++) {
+      const item = data.selfEvaluation[idx];
+      const prefix = item.label && String(item.label).trim() ? `${String(item.label).trim()}：` : '';
+      const bulletLead = mode === 'boss-cn' ? `${idx + 1}. ` : '• ';
+      lines.push(`${bulletLead}${prefix}${stripInlineMarkup(item.detail)}`);
     }
   }
   lines.push('');

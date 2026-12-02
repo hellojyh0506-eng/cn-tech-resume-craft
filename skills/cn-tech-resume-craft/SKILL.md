@@ -56,8 +56,13 @@ When the user only provides minimal basics (e.g. name, major, age) plus several 
   - **Tier A (Core-relevant, >= 80%)**: Projects directly aligned with the target role (e.g. machine vision + C# upper-computer projects for a vision role).
   - **Tier B (Adjacent transferable, 0–1 item)**: Projects proving low-level debugging/architecture in a different stack — **discuss and confirm with the user first** and rewrite using target-role engineering terms rather than forcing them in unannounced.
   - **Tier C (Weakly related / hobby)**: Personal side tools in an unrelated domain (e.g. audio transcription tools on a machine vision CV) — **keep out of the main Projects list by default** and reserve for interview conversation/GitHub unless the user explicitly chooses to include them.
-- **Anti-Stereotype Phrasing, City Guidance & 扬长避短动态布局矩阵（Adaptive Strengths-First Matrix）**：
-  - NEVER be dogmatic! Judge the candidate's actual competitive strengths BEFORE setting layout in `resume-data.json`:
+- **Anti-Stereotype Phrasing, Anti-AI-Smell Gate & 扬长避短动态布局矩阵（Adaptive Strengths-First Matrix）**：
+  - NEVER write AI-sounding resume prose! Follow these 4 hard anti-AI rules across all drafts:
+    1. **正文零加粗（Zero Inline Body Bolding）**：除姓名、栏目标题、公司/项目/学校抬头外，正文段落、技能清单、项目要点与数字指标**一律保持正常字重（不加 `**加粗**`）**；大面积行内加粗是 HR 一眼识破 AI 简历的首号特征；
+    2. **禁用机械冒号小标题**：严禁每条要点都套用 `四字短语：`（如 `光学与硬件设计：`、`方案评估与光学选型：`、`执行力与时间观念强：`），统一改用自然、直接的工程动词短句；
+    3. **证书资质全卷只写一次**：`CET-6`、竞赛奖项、驾照等只放 1 处（顶栏或教育背景二选一），严禁在技能、教育、自我评价里车轱辘重复；
+    4. **空格与标点一致**：统一中英文空格与 `+` / `≤` / `≥` / `±` 间距（如 `5MP + 25mm`、`≤ 1.1s`）。
+  - Judge the candidate's actual competitive strengths BEFORE setting layout in `resume-data.json`:
     1. **院校与专业强（985/211/双一流/知名理工一本如轻工业大学等强一本、硕博、高 GPA 或高度对口专业）**：设置 **`educationPosition: "top"`**（还可在 `contact.school` / `contact.degree` 露出），把强教育背景放到第一页突出展示！仅在普通双非民办/大专/跨专业时才使用 `educationPosition: "bottom"` 沉底，把黄金首屏让给项目与技能。
     2. **有真实全职工作经历或名企对口实习**：设置 **`experiencePosition: "top"`** 且 **`experienceTitle: "工作经历"`**，把工作经历放在项目前面；仅以应届实训/校内实践为主时用 `experiencePosition: "bottom"` + `"专业实践经历"`。
     3. **年龄/出生年月**：应届适龄或招聘方明确偏好年轻精力时可按用户意愿保留（`contact.age`）；仅当明显偏小或偏大容易被锚定压薪时建议省略。
@@ -82,7 +87,7 @@ We do NOT restrict users to fixed built-in presets! Whenever the user points to 
 - **任意模板视觉美观六条硬标准（Visual Polish Gate，不管用户选哪个模板都必须达标）**：
   1. 保留用户所选模板的配色、字体与标题装饰，但一律用单栏流式 DOM 实现（剔除 `<table>`/双栏割裂/进度条）；
   2. 最多 1 个深沉强调色，正文深炭灰（`#2c323b`）与加粗黑（`#111827`）拉开阅读层级；
-  3. **严禁出现 Markdown 风格灰底代码框**：行内算子/API/类名（`<code>`）必须继承正文同系无衬线字体、`background: transparent`、无边框、无圆角内边距（仅按需要用普通加粗突出重点）；绝不允许渲染成灰底圆角小方框或锯齿等宽字体（那是明显的 AI/Markdown 导出痕迹，真实 Word/LaTeX/Canva 简历从不这样排版）；
+  3. **严禁正文行内加粗与 Markdown 灰底代码框**：除姓名、栏目标题与项目/公司/学校抬头外，正文与列表保持统一常规字重（`build-resume.mjs` 默认剥除行内加粗），行内算子/API/类名必须继承正文无衬线字体、`background: transparent`、无边框、无圆角内边距；绝不允许出现满屏加粗词或灰底小方框（都是典型的 AI 模板痕迹）；
   4. 留白呼吸感充足（页边距 `11–14mm`、行距 `1.45–1.55`、联系方式等宽垂直对齐）；
   5. 多页末页填充建议 ≥ 60%（拒绝前两页密不透风、末页空一半）；
   6. 导出 PDF 后必须逐页肉眼预览确认无断页撕裂或美观瑕疵。
