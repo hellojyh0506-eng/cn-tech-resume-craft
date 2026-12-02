@@ -121,12 +121,19 @@ try {
   const bossOutDir = join(workTmp, 'out-boss');
   let builtBoss;
 
-  test('3a. Mode 1 (boss-cn) generates 3 synced deliverables', () => {
+  test('3a. Mode 1 (boss-cn) generates 3 synced deliverables with clean code style & Canva icons', () => {
     builtBoss = buildAllFromFile(sampleBoss, bossOutDir);
     assert.equal(builtBoss.mode, 'boss-cn');
     assert.ok(existsSync(builtBoss.purePath));
     assert.ok(existsSync(builtBoss.editorPath));
     assert.ok(existsSync(builtBoss.textPath));
+    const pureHtml = readFileSync(builtBoss.purePath, 'utf8');
+    const codeCssMatch = pureHtml.match(/\bcode\s*\{([^}]*)\}/);
+    assert.ok(codeCssMatch, 'Missing code CSS block in boss-cn');
+    assert.ok(codeCssMatch[1].includes('background: transparent'), 'boss-cn code must have background: transparent');
+    assert.ok(!codeCssMatch[1].includes('#f3f4f6') && !codeCssMatch[1].includes('#f5f5f5'), 'boss-cn code must not render gray box background');
+    assert.ok(pureHtml.includes('个人信息') && pureHtml.includes('Personal information'), 'boss-cn missing 个人信息 header');
+    assert.ok(pureHtml.includes('<svg class="info-icon"') && pureHtml.includes('aria-hidden="true"'), 'boss-cn missing inline monochrome SVG contact icons');
   });
 
   test('3b. Mode 1 (boss-cn) scores 100/100 Grade A with 0 ATS/HR issues & 100% keywords', () => {
@@ -161,7 +168,22 @@ try {
 
   test('3d. Mode 1 editor pagination/controls, working A-/A+ & line-height overrides, & clean export passes 100/100', () => {
     const editorHtml = readFileSync(builtBoss.editorPath, 'utf8');
-    for (const token of ['id="pageGuides"', 'id="pageBadge"', 'id="btnFontDec"', 'id="btnFontInc"', 'id="btnLineHeight"', 'id="btnTogglePhoto"', 'addEventListener(\'paste\'', 'closest(\'a\')']) {
+    for (const token of [
+      'id="pageGuides"',
+      'id="pageBadge"',
+      'id="saveStatus"',
+      'id="btnFontDec"',
+      'id="btnFontInc"',
+      'id="btnLineHeight"',
+      'id="btnTogglePhoto"',
+      'addEventListener(\'paste\'',
+      'closest(\'a\')',
+      'window.confirm(',
+      'indexedDB',
+      'createElement(\'canvas\')',
+      'beforeunload',
+      'visibilitychange',
+    ]) {
       assert.ok(editorHtml.includes(token), `Missing editor capability: ${token}`);
     }
     const pureHtml = readFileSync(builtBoss.purePath, 'utf8');
@@ -340,10 +362,14 @@ try {
   const bigTechOutDir = join(workTmp, 'out-bigtech');
   let builtBigTech;
 
-  test('4a. Mode 2 (bigtech-us) generates 3 synced deliverables without photo or self-eval', () => {
+  test('4a. Mode 2 (bigtech-us) generates 3 synced deliverables without photo, gray boxes, or self-eval', () => {
     builtBigTech = buildAllFromFile(sampleBigTech, bigTechOutDir, 'bigtech-us');
     assert.equal(builtBigTech.mode, 'bigtech-us');
     const pureHtml = readFileSync(builtBigTech.purePath, 'utf8');
+    const codeCssMatch = pureHtml.match(/\bcode\s*\{([^}]*)\}/);
+    assert.ok(codeCssMatch, 'Missing code CSS block in bigtech-us');
+    assert.ok(codeCssMatch[1].includes('background: transparent'), 'bigtech-us code must have background: transparent');
+    assert.ok(!codeCssMatch[1].includes('#f5f5f5') && !codeCssMatch[1].includes('#f3f4f6'), 'bigtech-us code must not render gray box background');
     assert.ok(!pureHtml.includes('一寸证件照'), 'bigtech-us must not render ID photo slot');
     assert.ok(!pureHtml.includes('自我评价'), 'bigtech-us must omit Self-evaluation by default');
     const editorHtml = readFileSync(builtBigTech.editorPath, 'utf8');

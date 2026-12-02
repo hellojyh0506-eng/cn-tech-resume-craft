@@ -167,13 +167,13 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     code {
-      font-family: 'Segoe UI', 'Microsoft YaHei', Arial, Helvetica, sans-serif;
-      font-size: 95%;
-      font-weight: 600;
-      color: #111827;
-      background: #f5f5f5;
-      border-radius: 2px;
-      padding: 0 2.5px;
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      padding: 0;
     }
 
     .bt-header {
@@ -335,14 +335,10 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       align-items: flex-end;
       padding-bottom: 7px;
       border-bottom: 2.5px solid #111111;
-      margin-bottom: 11px;`;
+      margin-bottom: 8px;`;
   const nameColor = '#111827';
   const roleColor = '#1f2937';
   const ringColor = '#374151';
-  const codeCss = `
-      background: #f3f4f6;
-      border: 1px solid #e5e7eb;
-      color: #1f2937;`;
   const sectionTitleCss = `
       display: flex;
       align-items: flex-end;
@@ -397,11 +393,13 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
     }
 
     code {
-      font-family: 'Segoe UI', 'Microsoft YaHei', Arial, Helvetica, sans-serif;
-      font-size: 94%;
-      font-weight: 600;
-      border-radius: 3px;
-      padding: 0 3.5px;${codeCss}
+      font-family: inherit;
+      font-size: inherit;
+      font-weight: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      padding: 0;
     }
 
     .top-banner {${topBannerCss}
@@ -450,12 +448,22 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       margin-left: -4px;
     }
 
+    .personal-section {
+      margin-bottom: 10px;
+      break-inside: avoid;
+      page-break-inside: avoid;
+    }
+
+    .personal-section .section-title {
+      margin-bottom: 6px;
+    }
+
     .contact-section {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      margin-bottom: 11px;
+      margin-bottom: 0;
     }
 
     .info-grid {
@@ -475,6 +483,20 @@ function buildCoreCss(mode, theme = {}, customCss = '') {
       flex: 1 1 0;
       min-width: 0;
       color: #2c323b;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .info-icon {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      fill: #111827;
+    }
+
+    .info-text {
+      min-width: 0;
     }
 
     .info-label {
@@ -639,20 +661,36 @@ function sectionTitleHtml(mode, zh, en) {
   return `<h2 class="section-title"><span class="sec-badge">${escapeHtml(zh)}</span><span class="sec-en">${escapeHtml(en)}</span></h2>`;
 }
 
+function contactIconSvg(kind) {
+  const paths = {
+    phone: '<path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.46.57 3.58a1 1 0 0 1-.25 1.01l-2.2 2.2z"/>',
+    email: '<path d="M20 4H4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 4-8 5-8-5V6l8 5 8-5v2z"/>',
+    school: '<path d="M12 3 1 9l11 6 9-4.91V17h2V9L12 3zm-7 9.18V16l7 3.82L19 16v-3.82l-7 3.82-7-3.82z"/>',
+    degree: '<path d="M18 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2zM9 4h2v5l-1-.75L9 9V4zm9 16H6V4h1v9l3-2.25L13 13V4h5v16z"/>',
+    age: '<path d="M19 4h-1V2h-2v2H8V2H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>',
+    location: '<path d="M12 2a7 7 0 0 0-7 7c0 5.25 7 13 7 13s7-7.75 7-13a7 7 0 0 0-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/>',
+    english: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm6.93 9h-3.17a15.3 15.3 0 0 0-1.38-5.02A8.03 8.03 0 0 1 18.93 11zM12 4.04c.83 1.2 1.48 2.94 1.82 4.96h-3.64c.34-2.02.99-3.76 1.82-4.96zM4.26 14a8.18 8.18 0 0 1 0-4h3.38a16.5 16.5 0 0 0 0 4H4.26zm.81 2h3.17a15.3 15.3 0 0 0 1.38 5.02A8.03 8.03 0 0 1 5.07 16zm3.17-10H5.07a8.03 8.03 0 0 1 4.55-3.02A15.3 15.3 0 0 0 8.24 6zM12 19.96c-.83-1.2-1.48-2.94-1.82-4.96h3.64c-.34 2.02-.99 3.76-1.82 4.96zM14.34 13H9.66a14.4 14.4 0 0 1 0-2h4.68a14.4 14.4 0 0 1 0 2zm.04 7.02A15.3 15.3 0 0 0 15.76 16h3.17a8.03 8.03 0 0 1-4.55 4.02z"/>',
+    honors: '<path d="M12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21 12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2z"/>',
+    github: '<path d="M12 2a10 10 0 0 0-3.16 19.49c.5.09.68-.22.68-.48v-1.7c-2.78.6-3.37-1.34-3.37-1.34-.45-1.15-1.11-1.46-1.11-1.46-.91-.62.07-.61.07-.61 1 .07 1.53 1.03 1.53 1.03.9 1.52 2.34 1.08 2.91.83.09-.65.35-1.09.63-1.34-2.22-.25-4.56-1.11-4.56-4.95 0-1.09.39-1.99 1.03-2.69-.1-.25-.45-1.27.1-2.65 0 0 .84-.27 2.75 1.02a9.6 9.6 0 0 1 5 0c1.91-1.29 2.75-1.02 2.75-1.02.55 1.38.2 2.4.1 2.65.64.7 1.03 1.6 1.03 2.69 0 3.85-2.34 4.7-4.57 4.95.36.31.68.92.68 1.85v2.75c0 .27.18.58.69.48A10 10 0 0 0 12 2z"/>',
+  };
+  const body = paths[kind] || paths.degree;
+  return `<svg class="info-icon" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true">${body}</svg>`;
+}
+
 function buildContactRows(data) {
   const c = data.contact;
   const telDigits = String(c.phone).replace(/[^\d+]/g, '');
   const items = [
-    `<div class="info-item"><span class="info-label">手机号码：</span><a href="tel:${escapeHtml(telDigits)}">${escapeHtml(c.phone)}</a></div>`,
-    `<div class="info-item"><span class="info-label">邮箱：</span><a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a></div>`,
+    `<div class="info-item">${contactIconSvg('phone')}<span class="info-text"><span class="info-label">手机号码：</span><a href="tel:${escapeHtml(telDigits)}">${escapeHtml(c.phone)}</a></span></div>`,
+    `<div class="info-item">${contactIconSvg('email')}<span class="info-text"><span class="info-label">邮箱：</span><a href="mailto:${escapeHtml(c.email)}">${escapeHtml(c.email)}</a></span></div>`,
   ];
-  if (c.school) items.push(`<div class="info-item"><span class="info-label">毕业院校：</span>${escapeHtml(c.school)}</div>`);
-  if (c.degree) items.push(`<div class="info-item"><span class="info-label">专业学历：</span>${escapeHtml(c.degree)}</div>`);
-  if (c.age) items.push(`<div class="info-item"><span class="info-label">出生年月：</span>${escapeHtml(c.age)}</div>`);
-  if (c.location) items.push(`<div class="info-item"><span class="info-label">意向城市：</span>${escapeHtml(c.location)}</div>`);
-  if (c.english) items.push(`<div class="info-item"><span class="info-label">英语能力：</span>${escapeHtml(c.english)}</div>`);
-  if (c.honors) items.push(`<div class="info-item"><span class="info-label">荣誉资质：</span>${escapeHtml(c.honors)}</div>`);
-  if (c.github) items.push(`<div class="info-item"><span class="info-label">GitHub：</span><a href="${escapeHtml(c.github)}">${escapeHtml(c.github)}</a></div>`);
+  if (c.school) items.push(`<div class="info-item">${contactIconSvg('school')}<span class="info-text"><span class="info-label">毕业院校：</span>${escapeHtml(c.school)}</span></div>`);
+  if (c.degree) items.push(`<div class="info-item">${contactIconSvg('degree')}<span class="info-text"><span class="info-label">专业学历：</span>${escapeHtml(c.degree)}</span></div>`);
+  if (c.age) items.push(`<div class="info-item">${contactIconSvg('age')}<span class="info-text"><span class="info-label">出生年月：</span>${escapeHtml(c.age)}</span></div>`);
+  if (c.location) items.push(`<div class="info-item">${contactIconSvg('location')}<span class="info-text"><span class="info-label">意向城市：</span>${escapeHtml(c.location)}</span></div>`);
+  if (c.english) items.push(`<div class="info-item">${contactIconSvg('english')}<span class="info-text"><span class="info-label">英语能力：</span>${escapeHtml(c.english)}</span></div>`);
+  if (c.honors) items.push(`<div class="info-item">${contactIconSvg('honors')}<span class="info-text"><span class="info-label">荣誉资质：</span>${escapeHtml(c.honors)}</span></div>`);
+  if (c.github) items.push(`<div class="info-item">${contactIconSvg('github')}<span class="info-text"><span class="info-label">GitHub：</span><a href="${escapeHtml(c.github)}">${escapeHtml(c.github)}</a></span></div>`);
 
   const rows = [];
   for (let i = 0; i < items.length; i += 2) {
@@ -728,11 +766,14 @@ function buildBossHeader(data, interactive, baseDir = null) {
       </div>
     </div>
 
-    <div class="contact-section">
-      <div class="info-grid">
+    <div class="personal-section">
+      ${sectionTitleHtml('boss-cn', '个人信息', 'Personal information')}
+      <div class="contact-section">
+        <div class="info-grid">
 ${buildContactRows(data)}
+        </div>
+        ${photoHtml}
       </div>
-      ${photoHtml}
     </div>`;
 }
 
@@ -883,7 +924,7 @@ function renderEditorShell({
   wrapped = false,
 }) {
   const safeBaseName = escapeHtml(baseName);
-  const storageKey = `cn_resume_v5_${mode}_${Buffer.from(safeBaseName).toString('hex').slice(0, 10)}`;
+  const storageKey = `cn_resume_draft_${mode}_${Buffer.from(safeBaseName).toString('hex').slice(0, 10)}`;
   const modeLabel = wrapped
     ? `自定义模板编辑 · ${mode === 'bigtech-us' ? '大厂1页标准' : '直聘2-3页标准'}`
     : (mode === 'bigtech-us' ? '模式2·硅谷大厂1页版' : '模式1·直聘高密度版');
@@ -952,6 +993,20 @@ function renderEditorShell({
       background: #991b1b;
       color: #fee2e2;
       border-color: #ef4444;
+    }
+
+    .save-status {
+      font-size: 11.5px;
+      color: #a1a1aa;
+      white-space: nowrap;
+    }
+
+    .save-status.saved {
+      color: #86efac;
+    }
+
+    .save-status.warn {
+      color: #fde047;
     }
 
     .editor-actions {
@@ -1059,6 +1114,7 @@ function renderEditorShell({
   <div class="editor-bar">
     <div class="editor-status">
       <span class="page-badge" id="pageBadge">正在测算 A4 分页...</span>
+      <span class="save-status" id="saveStatus">💾 自动缓存就绪</span>
       <span class="editor-hint">[${modeLabel}] 点文字即改（纯文本粘贴）；打印将自动生成<strong>多页标准 A4 PDF</strong>（非长截图）。</span>
     </div>
     <div class="editor-actions">
@@ -1085,6 +1141,9 @@ function renderEditorShell({
       const STORAGE_KEY = '${storageKey}';
       const FONT_KEY = STORAGE_KEY + '_fontPt';
       const LINE_KEY = STORAGE_KEY + '_lineHeight';
+      const TIME_KEY = STORAGE_KEY + '_updatedAt';
+      const IDB_NAME = 'cn_resume_craft_db';
+      const IDB_STORE = 'drafts';
       const PRINTABLE_MM = ${printableHeightMm};
       const PAD_V_MM = ${padVerticalMm};
       const DEFAULT_FONT_PT = ${defaultFontPt};
@@ -1094,6 +1153,7 @@ function renderEditorShell({
       const cvRoot = document.getElementById('cvRoot');
       const pageGuides = document.getElementById('pageGuides');
       const pageBadge = document.getElementById('pageBadge');
+      const saveStatus = document.getElementById('saveStatus');
       const mmRuler = document.getElementById('mmRuler');
       const coreStyle = document.getElementById('cv-core-style');
       const photoInput = document.getElementById('photoInput');
@@ -1111,6 +1171,156 @@ function renderEditorShell({
       let currentFontPt = DEFAULT_FONT_PT;
       let currentLineHeight = DEFAULT_LINE_HEIGHT;
       let cachedPhotoHtml = '<div class="cv-photo-slot" id="photoSlot" contenteditable="false" title="点击或用上方按钮替换证件照">一寸证件照<br>点击替换</div>';
+
+      function formatClock(ts) {
+        const d = new Date(ts || Date.now());
+        const pad = function (n) { return n < 10 ? '0' + n : String(n); };
+        return pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+      }
+
+      function setSaveStatus(text, state) {
+        if (!saveStatus) return;
+        saveStatus.textContent = text;
+        saveStatus.className = 'save-status' + (state ? ' ' + state : '');
+      }
+
+      function openDraftDb() {
+        return new Promise(function (resolve, reject) {
+          if (typeof indexedDB === 'undefined') {
+            reject(new Error('IndexedDB unavailable'));
+            return;
+          }
+          try {
+            const req = indexedDB.open(IDB_NAME, 1);
+            req.onupgradeneeded = function (ev) {
+              const db = ev.target.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) {
+                db.createObjectStore(IDB_STORE);
+              }
+            };
+            req.onsuccess = function () { resolve(req.result); };
+            req.onerror = function () { reject(req.error || new Error('IDB open error')); };
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function saveDraftToIdb(key, payload) {
+        return openDraftDb().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).put(payload, key);
+              tx.oncomplete = function () { db.close(); resolve(true); };
+              tx.onerror = function () { db.close(); reject(tx.error || new Error('IDB write error')); };
+            } catch (err) {
+              db.close();
+              reject(err);
+            }
+          });
+        });
+      }
+
+      function loadDraftFromIdb(key) {
+        return openDraftDb().then(function (db) {
+          return new Promise(function (resolve, reject) {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readonly');
+              const req = tx.objectStore(IDB_STORE).get(key);
+              req.onsuccess = function () { db.close(); resolve(req.result || null); };
+              req.onerror = function () { db.close(); reject(req.error || new Error('IDB read error')); };
+            } catch (err) {
+              db.close();
+              reject(err);
+            }
+          });
+        }).catch(function () { return null; });
+      }
+
+      function deleteDraftFromIdb(key) {
+        return openDraftDb().then(function (db) {
+          return new Promise(function (resolve) {
+            try {
+              const tx = db.transaction(IDB_STORE, 'readwrite');
+              tx.objectStore(IDB_STORE).delete(key);
+              tx.oncomplete = function () { db.close(); resolve(); };
+              tx.onerror = function () { db.close(); resolve(); };
+            } catch (_e) {
+              db.close();
+              resolve();
+            }
+          });
+        }).catch(function () {});
+      }
+
+      function persistDraft(_reason) {
+        const now = Date.now();
+        const payload = {
+          html: cvRoot.innerHTML,
+          fontPt: currentFontPt,
+          lineHeight: currentLineHeight,
+          updatedAt: now,
+        };
+        let lsOk = false;
+        try {
+          localStorage.setItem(STORAGE_KEY, payload.html);
+          localStorage.setItem(FONT_KEY, String(currentFontPt));
+          localStorage.setItem(LINE_KEY, String(currentLineHeight));
+          localStorage.setItem(TIME_KEY, String(now));
+          lsOk = true;
+        } catch (_e) {
+          lsOk = false;
+        }
+        saveDraftToIdb(STORAGE_KEY, payload)
+          .then(function () {
+            if (lsOk) {
+              setSaveStatus('✅ 已自动保存 ' + formatClock(now), 'saved');
+            } else {
+              setSaveStatus('✅ 已自动保存(大容量缓存) ' + formatClock(now), 'saved');
+            }
+          })
+          .catch(function () {
+            if (lsOk) {
+              setSaveStatus('✅ 已自动保存 ' + formatClock(now), 'saved');
+            } else {
+              setSaveStatus('⚠️ 浏览器本地缓存受限，请及时点「导出纯净ATS版HTML」', 'warn');
+            }
+          });
+      }
+
+      function compressPhotoDataUrl(rawDataUrl, callback) {
+        try {
+          const probe = new Image();
+          probe.onload = function () {
+            try {
+              const maxW = 480;
+              const scale = probe.width > maxW ? (maxW / probe.width) : 1;
+              const targetW = Math.max(1, Math.round(probe.width * scale));
+              const targetH = Math.max(1, Math.round(probe.height * scale));
+              const canvas = document.createElement('canvas');
+              canvas.width = targetW;
+              canvas.height = targetH;
+              const ctx = canvas.getContext('2d');
+              if (!ctx) {
+                callback(rawDataUrl);
+                return;
+              }
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, 0, targetW, targetH);
+              ctx.drawImage(probe, 0, 0, targetW, targetH);
+              const compressed = canvas.toDataURL('image/jpeg', 0.88);
+              callback(compressed && compressed.length < rawDataUrl.length ? compressed : rawDataUrl);
+            } catch (_err) {
+              callback(rawDataUrl);
+            }
+          };
+          probe.onerror = function () { callback(rawDataUrl); };
+          probe.src = rawDataUrl;
+        } catch (_e) {
+          callback(rawDataUrl);
+        }
+      }
 
       function syncLineHeightLabel() {
         if (!btnLineHeight) return;
@@ -1145,7 +1355,7 @@ function renderEditorShell({
         upsertTypographyOverrides();
         fontReadout.textContent = currentFontPt.toFixed(1) + 'pt';
         if (persist) {
-          localStorage.setItem(FONT_KEY, String(currentFontPt));
+          persistDraft('font');
         }
         updatePaginationGuides();
       }
@@ -1155,7 +1365,7 @@ function renderEditorShell({
         upsertTypographyOverrides();
         syncLineHeightLabel();
         if (persist) {
-          localStorage.setItem(LINE_KEY, String(currentLineHeight));
+          persistDraft('lineHeight');
         }
         updatePaginationGuides();
       }
@@ -1271,13 +1481,24 @@ function renderEditorShell({
         }
       }
 
-      const saved = localStorage.getItem(STORAGE_KEY);
+      let saved = null;
+      let savedFont = NaN;
+      let savedLine = NaN;
+      let lsUpdatedAt = 0;
+      try {
+        saved = localStorage.getItem(STORAGE_KEY);
+        savedFont = parseFloat(localStorage.getItem(FONT_KEY) || '');
+        savedLine = parseFloat(localStorage.getItem(LINE_KEY) || '');
+        lsUpdatedAt = parseInt(localStorage.getItem(TIME_KEY) || '0', 10) || 0;
+      } catch (_e) {}
+
       if (saved) {
         cvRoot.innerHTML = saved;
+        if (lsUpdatedAt) {
+          setSaveStatus('✅ 已恢复上次缓存 ' + formatClock(lsUpdatedAt), 'saved');
+        }
       }
 
-      const savedFont = parseFloat(localStorage.getItem(FONT_KEY) || '');
-      const savedLine = parseFloat(localStorage.getItem(LINE_KEY) || '');
       if (Number.isFinite(savedFont) && savedFont >= 7.6 && savedFont <= 11.2) {
         currentFontPt = Math.round(savedFont * 10) / 10;
       }
@@ -1289,6 +1510,26 @@ function renderEditorShell({
       if ((Number.isFinite(savedFont) && savedFont >= 7.6) || (Number.isFinite(savedLine) && savedLine >= 1.2)) {
         upsertTypographyOverrides();
       }
+
+      loadDraftFromIdb(STORAGE_KEY).then(function (rec) {
+        if (!rec || typeof rec.html !== 'string' || !rec.html) return;
+        const idbUpdatedAt = Number(rec.updatedAt) || 0;
+        if (!saved || idbUpdatedAt > lsUpdatedAt) {
+          cvRoot.innerHTML = rec.html;
+          if (Number.isFinite(rec.fontPt) && rec.fontPt >= 7.6 && rec.fontPt <= 11.2) {
+            currentFontPt = Math.round(rec.fontPt * 10) / 10;
+          }
+          if (Number.isFinite(rec.lineHeight) && rec.lineHeight >= 1.2 && rec.lineHeight <= 1.8) {
+            currentLineHeight = Math.round(rec.lineHeight * 100) / 100;
+          }
+          fontReadout.textContent = currentFontPt.toFixed(1) + 'pt';
+          syncLineHeightLabel();
+          upsertTypographyOverrides();
+          bindPhotoClick();
+          updatePaginationGuides();
+          setSaveStatus('✅ 已恢复上次缓存 ' + formatClock(idbUpdatedAt || Date.now()), 'saved');
+        }
+      });
 
       function findPhotoEl() {
         return cvRoot.querySelector('#photoSlot, .cv-photo, .cv-photo-slot, [data-photo-slot]');
@@ -1344,23 +1585,25 @@ function renderEditorShell({
           if (!file) return;
           const reader = new FileReader();
           reader.onload = function (ev) {
-            let oldEl = findPhotoEl();
-            if (!oldEl) {
-              const container = findPhotoContainer();
-              const slot = document.createElement('div');
-              container.appendChild(slot);
-              oldEl = slot;
-            }
-            const img = document.createElement('img');
-            img.className = 'cv-photo';
-            img.id = 'photoSlot';
-            img.setAttribute('contenteditable', 'false');
-            img.alt = '一寸证件照';
-            img.src = ev.target.result;
-            oldEl.replaceWith(img);
-            bindPhotoClick();
-            localStorage.setItem(STORAGE_KEY, cvRoot.innerHTML);
-            updatePaginationGuides();
+            compressPhotoDataUrl(ev.target.result, function (finalDataUrl) {
+              let oldEl = findPhotoEl();
+              if (!oldEl) {
+                const container = findPhotoContainer();
+                const slot = document.createElement('div');
+                container.appendChild(slot);
+                oldEl = slot;
+              }
+              const img = document.createElement('img');
+              img.className = 'cv-photo';
+              img.id = 'photoSlot';
+              img.setAttribute('contenteditable', 'false');
+              img.alt = '一寸证件照';
+              img.src = finalDataUrl;
+              oldEl.replaceWith(img);
+              bindPhotoClick();
+              persistDraft('photo');
+              updatePaginationGuides();
+            });
           };
           reader.readAsDataURL(file);
         });
@@ -1378,7 +1621,7 @@ function renderEditorShell({
             bindPhotoClick();
           }
           syncPhotoToggleLabel();
-          localStorage.setItem(STORAGE_KEY, cvRoot.innerHTML);
+          persistDraft('togglePhoto');
           updatePaginationGuides();
         });
       }
@@ -1405,12 +1648,12 @@ function renderEditorShell({
       }
 
       cvRoot.addEventListener('input', function () {
-        localStorage.setItem(STORAGE_KEY, cvRoot.innerHTML);
+        persistDraft('input');
         updatePaginationGuides();
       });
 
       btnSave.addEventListener('click', function () {
-        localStorage.setItem(STORAGE_KEY, cvRoot.innerHTML);
+        persistDraft('manual');
         btnSave.textContent = '✅ 已暂存';
         setTimeout(function () { btnSave.textContent = '💾 暂存'; }, 1500);
       });
@@ -1453,10 +1696,28 @@ function renderEditorShell({
       });
 
       btnReset.addEventListener('click', function () {
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(FONT_KEY);
-        localStorage.removeItem(LINE_KEY);
-        location.reload();
+        const ok = window.confirm(
+          '⚠️ 确认恢复初稿？\\n\\n此操作将清空你在浏览器中手动修改的所有文字、上传的证件照、字号与行距设置，且无法撤销！\\n建议先点击「⬇️ 导出纯净ATS版HTML」留档后再重置。'
+        );
+        if (!ok) return;
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.removeItem(FONT_KEY);
+          localStorage.removeItem(LINE_KEY);
+          localStorage.removeItem(TIME_KEY);
+        } catch (_e) {}
+        deleteDraftFromIdb(STORAGE_KEY).finally(function () {
+          location.reload();
+        });
+      });
+
+      window.addEventListener('beforeunload', function () {
+        persistDraft('beforeunload');
+      });
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'hidden') {
+          persistDraft('hidden');
+        }
       });
 
       window.addEventListener('resize', updatePaginationGuides);

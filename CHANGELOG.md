@@ -1,5 +1,14 @@
 # Changelog
 
+## v1.6.0 (2026-12-02)
+
+### Natural Resume Typography, Canva Icons & Crash-Safe Browser Persistence
+- **Removed AI-looking gray `<code>` boxes in both modes (`build-resume.mjs`, `SKILL.md`, `cn-resume-rules.md`)**: Inline `<code>` tokens now seamlessly inherit the body sans-serif font with `background: transparent`, zero borders, and zero pill padding — matching authentic human-authored Word/LaTeX/Canva resumes while keeping `**bold**` available when emphasis is needed.
+- **Canva monochrome mini-icons & `个人信息` header (`boss-cn`)**: Added crisp 12px inline `<svg aria-hidden="true">` contact icons (phone, email, school, degree, age, city, English, honors, GitHub) and the `个人信息 Personal information` section ribbon in the `boss-cn` baseline while maintaining 100/100 Grade A ATS compliance; updated `SKILL.md` Stage 3 F12 rules to preserve mini icons cleanly.
+- **Reset confirmation guard + dual-layer browser auto-save (`localStorage` + IndexedDB fallback)**:
+  - `↺ 恢复初稿` now prompts an explicit `window.confirm(...)` warning before clearing browser edits, photos, or font settings.
+  - Added offscreen `<canvas>` ID photo auto-compression (`<= 480px` JPEG `0.88`) to prevent `QuotaExceededError`, automatic `localStorage` + IndexedDB sync with timestamp recovery across page refreshes and browser close/reopen, `beforeunload`/`visibilitychange` flush, and a live `✅ 已自动保存 HH:MM:SS` status badge in the toolbar.
+
 ## v1.5.0 (2026-12-02)
 
 ### Template-Agnostic Agent Architecture

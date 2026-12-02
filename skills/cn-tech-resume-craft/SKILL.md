@@ -73,7 +73,7 @@ We do NOT restrict users to fixed built-in presets! Whenever the user points to 
      - **Canvas & spacing**: page width/padding/margins;
      - **Exact color palette**: header/ribbon `backgroundColor`, primary accent hex, ink colors, dashed/solid `borderColor`;
      - **Typography scale**: `fontFamily`, `fontSize`, `fontWeight`, `lineHeight` on name, section titles, and bullets;
-     - **Geometry & graphics**: `clipPath`, `borderRadius`, `borderBottom`/`borderLeft`, and decorative `<svg>` shapes/icons (re-express in clean inline SVG or CSS without absolute-coordinate layout traps);
+     - **Geometry & graphics**: `clipPath`, `borderRadius`, `borderBottom`/`borderLeft`, and decorative `<svg>` shapes AND **mini icons** (contact badges for phone/email/school/calendar/location and section title icons — extract and preserve them cleanly as monochrome inline `<svg aria-hidden="true">` instead of dropping small visual elements);
      - **Photo slot**: width/height/shape (`cv-photo-slot` / `cv-photo`).
   4. NEVER attempt fragile mouse/keyboard dragging inside Canva's fragmented absolute boxes; replicate the extracted visual DNA cleanly in single-column ATS-100 HTML + CSS.
 - **Path B (No live CDP / browser debugging disabled — HARD STOP)**:
@@ -82,7 +82,7 @@ We do NOT restrict users to fixed built-in presets! Whenever the user points to 
 - **任意模板视觉美观六条硬标准（Visual Polish Gate，不管用户选哪个模板都必须达标）**：
   1. 保留用户所选模板的配色、字体与标题装饰，但一律用单栏流式 DOM 实现（剔除 `<table>`/双栏割裂/进度条）；
   2. 最多 1 个深沉强调色，正文深炭灰（`#2c323b`）与加粗黑（`#111827`）拉开阅读层级；
-  3. 行内算子/代码（`<code>`）统一同系无衬线浅灰微胶囊样式，绝不退回锯齿默认宋体；
+  3. **严禁出现 Markdown 风格灰底代码框**：行内算子/API/类名（`<code>`）必须继承正文同系无衬线字体、`background: transparent`、无边框、无圆角内边距（仅按需要用普通加粗突出重点）；绝不允许渲染成灰底圆角小方框或锯齿等宽字体（那是明显的 AI/Markdown 导出痕迹，真实 Word/LaTeX/Canva 简历从不这样排版）；
   4. 留白呼吸感充足（页边距 `11–14mm`、行距 `1.45–1.55`、联系方式等宽垂直对齐）；
   5. 多页末页填充建议 ≥ 60%（拒绝前两页密不透风、末页空一半）；
   6. 导出 PDF 后必须逐页肉眼预览确认无断页撕裂或美观瑕疵。
@@ -110,7 +110,7 @@ NEVER ship a dead static HTML without the interactive browser editor! Choose whi
 - Iterate until ATS score is **>= 95/100 (Grade A)** and `hrAudit.criticalCount === 0` (also check `career-ops/verify-ats.mjs` & `verify-cv-facts.mjs` if installed locally).
 
 ### Stage 6: Headless PDF Export & Visual QA
-- Clarify to the user that the generated HTML is **NOT a single long screenshot**: the interactive editor displays block-aware A4 dashed pagination lines, a live page-count badge, `A-` / `A+` font micro-controls, a line-height toggle (`紧/标/舒`), and clickable ID photo swap/hide; printing in Chrome/Edge (`另存为 PDF`, A4, uncheck headers/footers, check background graphics) or running `export-pdf.mjs` produces a real **multi-page vector A4 PDF** (using an isolated temp profile so it never touches websites or disrupts the user's running browser):
+- Clarify to the user that the generated HTML is **NOT a single long screenshot**: the interactive editor displays block-aware A4 dashed pagination lines, a live page-count badge, auto-save persistence across page refresh/close (`localStorage` + IndexedDB fallback + Canvas ID photo compression), confirmation warning on `↺ 恢复初稿`, `A-` / `A+` font micro-controls, a line-height toggle (`紧/标/舒`), and clickable ID photo swap/hide; printing in Chrome/Edge (`另存为 PDF`, A4, uncheck headers/footers, check background graphics) or running `export-pdf.mjs` produces a real **multi-page vector A4 PDF** (using an isolated temp profile so it never touches websites or disrupts the user's running browser):
   ```bash
   node scripts/export-pdf.mjs <pure.html> <output.pdf>
   ```
